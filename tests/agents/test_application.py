@@ -183,7 +183,7 @@ def test_risk_veto_is_returned_as_unfilled_application_result() -> None:
             scenario,
             lambda: OutcomeBook(manifest.digest, (_outcome(manifest, "one"),)),
         )
-    assert result.status is ExecutionStatus.INCOMPLETE
+    assert result.status is ExecutionStatus.COMPLETE
     assert result.scores[0].summary.trade_count == 0
     assert result.scores[0].summary.counts.violations > 0
 

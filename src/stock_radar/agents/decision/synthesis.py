@@ -696,7 +696,9 @@ def _verified_pass(risk: RiskFinding) -> bool:
 
 def _check_references(bundle: DecisionEvidenceBundle) -> None:
     refs: dict[str, EvidenceRef] = {}
-    revisions: dict[tuple[str, str], str] = {}
+    provenance = _reference_provenance(bundle)
+    revisions: dict[tuple[str, str], tuple[str, str]] = {}
+    locators: dict[tuple[str, str], list[tuple[str, str | None, str]]] = {}
     groups = (
         *(row.references for row in bundle.specialists),
         *(metric.evidence for metric in bundle.risk_metrics),
@@ -706,11 +708,74 @@ def _check_references(bundle: DecisionEvidenceBundle) -> None:
             _check_availability(ref, bundle.scope)
             if refs.setdefault(ref.evidence_id, ref) != ref:
                 raise _Rejected(ReadinessReason.INVALID_EVIDENCE)
-            key = (ref.source_id, ref.record_locator)
-            if revisions.setdefault(key, ref.revision_id) != ref.revision_id:
-                raise _Rejected(ReadinessReason.REVISION_CONFLICT)
+            source = provenance.get(ref.evidence_id)
+            if source is not None:
+                _source(ref, provenance)
+            _check_record_revision(ref, source, revisions, locators)
     if len(refs) > _LIMITS.context_records:
         raise _Rejected(ReadinessReason.CONTEXT_LIMIT)
+
+
+def _reference_provenance(
+    bundle: DecisionEvidenceBundle,
+) -> dict[str, Provenance]:
+    entries = (
+        tuple(entry for row in bundle.specialists for entry in row.provenance)
+        + bundle.risk_provenance
+    )
+    sources: dict[str, Provenance] = {}
+    for evidence_id, source in entries:
+        if evidence_id in sources and sources[evidence_id] != source:
+            raise _Rejected(ReadinessReason.INVALID_EVIDENCE)
+        sources[evidence_id] = source
+    return sources
+
+
+def _check_record_revision(
+    ref: EvidenceRef,
+    source: Provenance | None,
+    revisions: dict[tuple[str, str], tuple[str, str]],
+    locators: dict[tuple[str, str], list[tuple[str, str | None, str]]],
+) -> None:
+    record_key = source.source_record_key if source is not None else None
+    if source is not None and record_key:
+        _check_stable_revision(ref, source, record_key, revisions)
+    locator = (ref.source_id, ref.record_locator)
+    _check_ambiguous_locator(ref, record_key, locators.setdefault(locator, []))
+    locators[locator].append((ref.evidence_id, record_key, ref.revision_id))
+
+
+def _check_stable_revision(
+    ref: EvidenceRef,
+    source: Provenance,
+    record_key: str,
+    revisions: dict[tuple[str, str], tuple[str, str]],
+) -> None:
+    fingerprint_value = source.source_revision_fingerprint
+    if not fingerprint_value:
+        raise _Rejected(ReadinessReason.INVALID_EVIDENCE)
+    key = (source.provider, record_key)
+    current = (ref.revision_id, fingerprint_value)
+    previous = revisions.setdefault(key, current)
+    if previous[0] != current[0]:
+        raise _Rejected(ReadinessReason.REVISION_CONFLICT)
+    if previous[1] != current[1]:
+        raise _Rejected(ReadinessReason.INVALID_EVIDENCE)
+
+
+def _check_ambiguous_locator(
+    ref: EvidenceRef,
+    record_key: str | None,
+    previous: list[tuple[str, str | None, str]],
+) -> None:
+    for evidence_id, prior_key, revision_id in previous:
+        if evidence_id == ref.evidence_id:
+            continue
+        if prior_key is not None and record_key is not None:
+            continue
+        if revision_id != ref.revision_id:
+            raise _Rejected(ReadinessReason.REVISION_CONFLICT)
+        raise _Rejected(ReadinessReason.INVALID_EVIDENCE)
 
 
 def bundle_reference_problem(

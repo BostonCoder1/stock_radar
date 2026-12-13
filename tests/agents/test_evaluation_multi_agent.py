@@ -4,12 +4,18 @@ from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from functools import partial
+import json
 import socket
 from typing import Callable
 
 import pytest
 
-from stock_radar.agents.decision.synthesis import SpecialistHandoff
+from stock_radar.agents.decision import synthesis
+from stock_radar.agents.decision.synthesis import (
+    DecisionEvidenceBundle,
+    ReadinessReason,
+    SpecialistHandoff,
+)
 from stock_radar.agents.evaluation.baseline import BaselineInputs, run_baseline
 from stock_radar.agents.evaluation.comparison import compare_experiments
 from stock_radar.agents.evaluation.contracts import (
@@ -34,7 +40,7 @@ from stock_radar.agents.fundamental.interpretation import (
     InterpretationRequest,
     interpret_fundamentals,
 )
-from stock_radar.agents.harness.model import ModelConfig
+from stock_radar.agents.harness.model import ModelConfig, ModelRequest
 from stock_radar.ingestion.persistence.financial_readback import (
     FinancialPeriodRow,
 )
@@ -63,11 +69,11 @@ from test_decision_synthesis import (
     FUNDAMENTAL_PROMPT,
     TECHNICAL_PROMPT,
     _financial_rows,
-    _Model as SpecialistModel,
     _offline,
     _risk,
     _technical,
 )
+from evaluation_fixture_model import EvaluationSpecialistModel
 from test_evaluation_baseline import _outcome
 from test_evaluation_generalist import (
     _fixture,
@@ -77,6 +83,14 @@ from test_evaluation_generalist import (
 from test_fundamental_retrieval import _filing, _source
 from test_tool_gateway import CUTOFF, clock
 from test_risk_evaluation import _tight_exposure_policy
+
+
+class _MultipleFundamentalClaims(EvaluationSpecialistModel):
+    def generate(self, request: ModelRequest, timeout_ms: int) -> str:
+        if request.config.prompt_id != FUNDAMENTAL_PROMPT:
+            return super().generate(request, timeout_ms)
+        payload = json.loads(request.prompt.split("\n", 1)[1])
+        return json.dumps({"claims": payload["claim_options"]})
 
 
 def _profile(manifest: ExperimentManifest) -> ExperimentManifest:
@@ -156,7 +170,7 @@ def _fundamental_case(
         manifest,
         case.target,
         InterpretationRequest(query, _fundamental_config(manifest)),
-        SpecialistModel(),
+        EvaluationSpecialistModel(),
         clock=tick,
         cancelled=cancelled,
     )
@@ -255,6 +269,9 @@ def _stakeholders(
 def _request(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[MultiAgentRequest, BaselineInputs]:
+    from stock_radar_scenario import bind_fixture_identity
+
+    bind_fixture_identity(monkeypatch)
     manifest, inputs = _fixture(monkeypatch)
     manifest, inputs = _certify(monkeypatch, _profile(manifest), inputs)
     operations = _operations(
@@ -284,6 +301,96 @@ def test_e3_runs_specialists_and_scores_the_published_decision(
         == run_multi_agent(request, DecisionModel(), clock=clock).to_json()
     )
     _assert_comparison(request.manifest, inputs, result.decision)
+
+
+def test_e3_accepts_multiple_fundamental_claims_with_shared_locator(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(socket.socket, "connect", _offline)
+    monkeypatch.setattr(
+        "test_evaluation_multi_agent.EvaluationSpecialistModel",
+        _MultipleFundamentalClaims,
+    )
+    request, _ = _request(monkeypatch)
+    result = run_multi_agent(request, DecisionModel(), clock=clock)
+    handoff = next(
+        row for row in result.handoffs if row.role is Role.FUNDAMENTAL
+    )
+    finding = handoff.execution.result.findings[0]
+    assert len(finding.evidence_ids) == 2
+    source_map = dict(handoff.execution.artifact.sources)
+    records = [source_map[key] for key in finding.evidence_ids]
+    assert {source.source_locator for source in records} == {"0"}
+    assert len({source.source_record_key for source in records}) == 2
+    assert result.interpretation.readiness.status.value == "ready"
+
+
+def _ready_e3_bundle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> DecisionEvidenceBundle:
+    monkeypatch.setattr(socket.socket, "connect", _offline)
+    request, _ = _request(monkeypatch)
+    result = run_multi_agent(request, DecisionModel(), clock=clock)
+    readiness = result.interpretation.readiness
+    assert readiness is not None and readiness.bundle is not None
+    return readiness.bundle
+
+
+def test_revision_check_rejects_missing_record_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "test_evaluation_multi_agent.EvaluationSpecialistModel",
+        _MultipleFundamentalClaims,
+    )
+    bundle = _ready_e3_bundle(monkeypatch)
+    row = bundle.specialists[0]
+    sources = tuple(
+        (evidence_id, replace(source, source_record_key=None))
+        for evidence_id, source in row.provenance
+    )
+    changed = replace(row, provenance=sources)
+    invalid = replace(bundle, specialists=(changed, *bundle.specialists[1:]))
+    with pytest.raises(synthesis._Rejected) as error:
+        synthesis._check_references(invalid)
+    assert error.value.reason is ReadinessReason.REVISION_CONFLICT
+
+
+def test_revision_check_rejects_competing_technical_price_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle = _ready_e3_bundle(monkeypatch)
+    index = next(
+        i
+        for i, row in enumerate(bundle.specialists)
+        if row.role is Role.TECHNICAL
+    )
+    row = bundle.specialists[index]
+    ref = row.references[0]
+    source = dict(row.provenance)[ref.evidence_id]
+    revised_ref = replace(
+        ref, evidence_id="alternate-price-revision", revision_id="other"
+    )
+    revised_source = replace(
+        source, revision_id="other", source_revision_fingerprint="b" * 64
+    )
+    changed = replace(
+        row,
+        references=(*row.references, revised_ref),
+        provenance=(
+            *row.provenance,
+            (revised_ref.evidence_id, revised_source),
+        ),
+    )
+    specialists = (
+        *bundle.specialists[:index],
+        changed,
+        *bundle.specialists[index + 1 :],
+    )
+    conflicting = replace(bundle, specialists=specialists)
+    with pytest.raises(synthesis._Rejected) as error:
+        synthesis._check_references(conflicting)
+    assert error.value.reason is ReadinessReason.REVISION_CONFLICT
 
 
 def _assert_comparison(

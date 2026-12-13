@@ -9,7 +9,10 @@ import socket
 import pytest
 
 from stock_radar.agents.critic.review import ReviewOutcome
-from stock_radar.agents.decision.validation import seal_finding
+from stock_radar.agents.decision.validation import (
+    LEGACY_PROMPT_ID,
+    seal_finding,
+)
 from stock_radar.agents.critic.revision import (
     CriticRevisionRequest,
     RevisionResult,
@@ -80,7 +83,7 @@ def _original(
         manifest,
         state.target,
         _required(monkeypatch, state),
-        _CONFIG,
+        replace(_CONFIG, prompt_id=LEGACY_PROMPT_ID),
         DecisionModel(),
         clock=tick,
         capture_revision=tickets.append,
@@ -92,7 +95,7 @@ def _original(
 def _decision_manifest(state: RunState, tokens: int) -> RunManifest:
     return replace(
         state.manifest,
-        prompt_id=_CONFIG.prompt_id,
+        prompt_id=LEGACY_PROMPT_ID,
         model_id=_CONFIG.model,
         seed=_CONFIG.seed,
         policy=replace(state.policy, max_tokens=tokens),

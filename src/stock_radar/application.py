@@ -45,7 +45,7 @@ from stock_radar.agents.evaluation.portfolio import (
     evaluate_portfolio,
     validate_portfolio_opening,
 )
-from stock_radar.agents.harness.evidence import Action, PORTFOLIO_VERSION
+from stock_radar.agents.harness.evidence import PORTFOLIO_VERSION
 from stock_radar.agents.evaluation.scoring import (
     ScoredExperiment,
     evaluate_experiment,
@@ -212,15 +212,8 @@ def _portfolio_execution(
 
 
 def _portfolio_status(reports: tuple[PortfolioReplay, ...]) -> ExecutionStatus:
-    return (
-        ExecutionStatus.INCOMPLETE
-        if any(
-            row.action is Action.ABSTAIN
-            for report in reports
-            for row in report.transitions
-        )
-        else ExecutionStatus.COMPLETE
-    )
+    """A replay with valid abstain transitions is still fully evaluated."""
+    return ExecutionStatus.COMPLETE
 
 
 def _portfolio_reports(
@@ -242,9 +235,10 @@ def _portfolio_reports(
 
 
 def _status(scores: tuple[ScoredExperiment, ...]) -> ExecutionStatus:
+    """Only failed execution or incomplete outcome scoring blocks completion."""
     for row in scores:
         counts = row.summary.counts
-        if counts.covered != row.summary.case_count or counts.incomplete:
+        if counts.failures or counts.incomplete:
             return ExecutionStatus.INCOMPLETE
     return ExecutionStatus.COMPLETE
 

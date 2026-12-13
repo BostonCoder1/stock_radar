@@ -3,12 +3,14 @@
 from dataclasses import replace
 import json
 import socket
+from types import SimpleNamespace
 from typing import Callable
 
 import pytest
 
 from stock_radar.agents.decision.interpretation import (
     _payload,
+    _schema,
     DecisionInterpretation,
     interpret_decision,
 )
@@ -18,15 +20,19 @@ from stock_radar.agents.decision.synthesis import (
 )
 from stock_radar.agents.decision.validation import (
     PROMPT_ID,
+    DecisionScope,
     DecisionValidationStatus,
     build_context,
+    parse_scoped_reply,
     validate_decision,
 )
 from stock_radar.agents.harness.evidence import Action, PitStatus
 from stock_radar.agents.harness.model import (
     InferenceError,
+    ModelCallDiagnostic,
     ModelConfig,
     ModelRequest,
+    OpenAIModel,
 )
 from stock_radar.agents.harness.state import (
     CLOCK,
@@ -74,20 +80,52 @@ class _Model:
         return json.dumps(_reply(payload, self.defect))
 
 
+class _DiagnosticFailureModel(OpenAIModel):
+    def generate(self, request: ModelRequest, timeout_ms: int) -> str:
+        diagnostic = ModelCallDiagnostic(
+            "openai",
+            23,
+            StopReason.EVIDENCE_UNAVAILABLE,
+            error_type="BadRequestError",
+            http_status=400,
+            validation="provider_error",
+            provider_code="invalid_json_schema",
+            provider_message="sanitized schema rejection",
+            error_param="text.format.schema",
+            schema_path="properties.checks",
+        )
+        self.last_diagnostic = diagnostic
+        raise InferenceError(StopReason.EVIDENCE_UNAVAILABLE, diagnostic)
+
+
 def _reply(payload: dict[str, object], defect: str) -> dict[str, object]:
     options = payload["claim_options"]
     assert isinstance(options, list)
-    claims = [
-        {"id": row["id"], "text": row["text"], "stance": _stance(row["role"])}
-        for row in options
-    ]
+    scope = payload["scope"]
+    assert isinstance(scope, dict)
+    legacy = scope["prompt"] == "decision-6b-v1"
+    claims = []
+    for row in options:
+        claim = {"id": row["id"], "stance": _stance(row["role"])}
+        if legacy:
+            claim["text"] = row["text"]
+        claims.append(claim)
     result = {
-        "scope": payload["scope"],
         "action": "ABSTAIN" if defect == "abstain" else "BUY",
-        "missing": payload["missing"],
-        "checks": payload["checks"],
         "claims": claims,
     }
+    if legacy:
+        result.update(
+            scope=scope,
+            missing=payload["missing"],
+            checks=payload["checks"],
+        )
+    else:
+        result["reason"] = (
+            "Insufficient evidence to authorize a change."
+            if defect == "abstain"
+            else "Fundamental evidence supports a proposal. Technical evidence dissents."
+        )
     return _modified(result, claims, defect)
 
 
@@ -100,20 +138,10 @@ def _stance(role: str) -> str:
 def _modified(
     reply: dict[str, object], claims: list[dict[str, str]], defect: str
 ) -> dict[str, object]:
-    if defect in {
-        "run",
-        "security",
-        "manifest",
-        "context",
-        "model",
-        "prompt",
-        "risk_policy",
-    }:
-        scope = reply["scope"]
-        assert isinstance(scope, dict)
-        scope[defect] = "invented"
-    elif defect == "action":
+    if defect == "action":
         reply["action"] = "SELL"
+    elif defect == "reason":
+        reply["reason"] = "One. Two. Three."
     else:
         _modify_evidence(reply, claims, defect)
     return reply
@@ -124,12 +152,10 @@ def _modify_evidence(
 ) -> None:
     if defect == "citation":
         claims[0]["id"] = "another-source-run"
-    elif defect == "text":
-        claims[0]["text"] += " 99% per year"
-    elif defect == "threshold":
-        reply["max_position"] = "100 percent"
-    elif defect == "missing":
-        reply["missing"] = []
+    elif defect == "unknown":
+        claims[0]["id"] = "unknown-claim"
+    elif defect == "unknown_stance":
+        claims[0]["stance"] = "invented"
     else:
         _change_claims(claims, defect)
 
@@ -192,6 +218,100 @@ def test_compiled_decision_gates_grounded_proposal_and_replays(
     )
 
 
+def test_provider_schema_uses_explicit_scalar_and_array_types(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "stock_radar.agents.decision.interpretation.permitted_actions",
+        lambda context: (Action.BUY, Action.ABSTAIN),
+    )
+    context = SimpleNamespace(
+        scope=DecisionScope(
+            "run",
+            "security",
+            "issuer",
+            "manifest",
+            "context",
+            "model",
+            PROMPT_ID,
+            "policy",
+        ),
+        missing=("sector_macro_unavailable",),
+        checks=("risk_pass", "position_limit"),
+        options=(SimpleNamespace(citation=SimpleNamespace(evidence_id="f1")),),
+    )
+    schema = json.loads(_schema(context))
+    properties = schema["properties"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(properties)
+    assert set(properties) == {"action", "reason", "claims"}
+    assert properties["action"]["type"] == "string"
+    assert properties["action"]["enum"]
+    assert properties["reason"]["type"] == "string"
+    assert properties["reason"]["maxLength"] == 300
+    assert properties["claims"]["type"] == "array"
+    assert properties["claims"]["items"]["additionalProperties"] is False
+    claim = properties["claims"]["items"]["properties"]
+    assert set(claim) == {"id", "stance"}
+    assert claim["id"]["type"] == "string" and claim["id"]["enum"]
+    assert claim["stance"]["type"] == "string"
+
+
+def test_local_scope_validation_rejects_reordered_checks() -> None:
+    reply = {
+        "scope": {"run": "run"},
+        "missing": ["sector_macro_unavailable"],
+        "checks": ["position_limit", "risk_pass"],
+        "action": "BUY",
+        "claims": [],
+    }
+    with pytest.raises(InferenceError) as caught:
+        parse_scoped_reply(
+            json.dumps(reply),
+            {"run": "run"},
+            ("sector_macro_unavailable",),
+            ("risk_pass", "position_limit"),
+            (Action.BUY,),
+        )
+    assert caught.value.reason is StopReason.INVALID_EVIDENCE
+
+
+def test_provider_diagnostic_and_prompt_digest_survive_decision_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _run_diagnostic_failure(monkeypatch)
+    assert result.readiness is not None
+    assert result.readiness.status.value == "ready"
+    assert result.finding.prompt_digest is not None
+    assert result.finding.reason is StopReason.EVIDENCE_UNAVAILABLE
+    assert result.model_diagnostic is not None
+    assert result.model_diagnostic.provider_code == "invalid_json_schema"
+    assert result.model_diagnostic.error_param == "text.format.schema"
+    assert result.model_diagnostic.schema_path == "properties.checks"
+
+
+def _run_diagnostic_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> DecisionInterpretation:
+    from stock_radar_scenario import bind_fixture_identity
+
+    monkeypatch.setattr(socket.socket, "connect", _offline)
+    bind_fixture_identity(monkeypatch)
+    state = _decision_state()
+    evidence = _required(monkeypatch, state)
+    assert state.target is not None
+    manifest = replace(
+        state.manifest, prompt_id=PROMPT_ID, model_id="gpt-6-luna"
+    )
+    manifest = replace(
+        manifest, seed=1, policy=replace(state.policy, max_tokens=16000)
+    )
+    config = ModelConfig("gpt-6-luna", PROMPT_ID, 1, 10, 512)
+    return interpret_decision(
+        manifest, state.target, evidence, config, _DiagnosticFailureModel()
+    )
+
+
 def _assert_actionable(result: DecisionInterpretation) -> None:
     run = result.execution.result
     assert (
@@ -203,6 +323,11 @@ def _assert_actionable(result: DecisionInterpretation) -> None:
     assert run.proposal == result.finding.proposal and run.proposal is not None
     assert run.proposal.action is Action.BUY and run.proposal.dissent
     assert run.proposal.missing_evidence == ("sector_macro_unavailable",)
+    assert (
+        result.finding.model_reason
+        == result.finding.explanation.primary_reason
+    )
+    assert result.finding.claims[0].text
     assert run.trace[-1].kind is EventKind.GATE_PASS
     assert len(run.references) == 3
     assert all(ref.source_id == "decision_context" for ref in run.references)
@@ -218,18 +343,10 @@ def _assert_actionable(result: DecisionInterpretation) -> None:
 @pytest.mark.parametrize(
     "defect",
     [
-        "run",
-        "security",
-        "manifest",
-        "context",
-        "model",
-        "prompt",
-        "risk_policy",
         "action",
-        "citation",
-        "text",
-        "threshold",
-        "missing",
+        "unknown",
+        "unknown_stance",
+        "reason",
         "duplicate",
         "risk_override",
         "no_support",

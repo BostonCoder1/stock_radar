@@ -14,6 +14,7 @@ from stock_radar.agents.evaluation.contracts import (
     ExperimentManifest,
     OutcomeBook,
 )
+from stock_radar.agents.evaluation.generalist import PROMPT_ID as E2_PROMPT
 from stock_radar.agents.evaluation.multi_agent import MultiAgentRequest
 from stock_radar.agents.evaluation.reporting import (
     build_artifact,
@@ -85,11 +86,11 @@ class ScriptedModel:
     def generate(self, request: ModelRequest, timeout_ms: int) -> str:
         phase = request.config.prompt_id
         choice = self.specification
-        if phase == "e2-generalist-8b-v1":
+        if phase == E2_PROMPT:
             return GeneralistModel(choice.generalist).generate(
                 request, min(10, timeout_ms)
             )
-        if phase == "decision-6b-v1":
+        if phase in ("decision-6b-v1", "decision-6b-v2"):
             data = json.loads(request.prompt.split("\n", 1)[1])
             reply = _reply(data, "")
             reply["action"] = (
@@ -211,6 +212,10 @@ def _scenario_manifest(
         policy = _tight_exposure_policy(policy)
     return replace(
         pair.manifest,
+        arms=tuple(
+            replace(arm, prompt=E2_PROMPT) if arm.arm is Experiment.E2 else arm
+            for arm in pair.manifest.arms
+        ),
         cases=(case,),
         risk_policy=policy,
         code_version="final-suite-v1",

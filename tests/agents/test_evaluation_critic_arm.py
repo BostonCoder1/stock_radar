@@ -14,6 +14,7 @@ from stock_radar.agents.evaluation.baseline import run_baseline
 from stock_radar.agents.evaluation.comparison import (
     CriticComparison,
     compare_critic_arm,
+    _research_signature,
 )
 from stock_radar.agents.evaluation.contracts import OutcomeBook
 from stock_radar.agents.evaluation.critic_arm import (
@@ -28,6 +29,7 @@ from stock_radar.agents.evaluation.multi_agent import (
 from stock_radar.agents.evaluation.scoring import evaluate_experiment
 from stock_radar.agents.harness.contracts import Experiment, Role
 from stock_radar.agents.harness.model import ModelRequest
+from stock_radar.agents.decision.validation import LEGACY_PROMPT_ID
 from test_critic_interpretation import _CONFIG, _Model as CriticModel
 from test_critic_revision import _RevisionModel
 from test_decision_interpretation import _Model as DecisionModel
@@ -56,6 +58,7 @@ def _paired(monkeypatch: pytest.MonkeyPatch) -> MultiAgentRequest:
     e4 = replace(
         e3,
         arm=Experiment.E4,
+        prompt=LEGACY_PROMPT_ID,
         policy=replace(
             e3.policy,
             allowed_roles=(*e3.policy.allowed_roles, Role.CRITIC),
@@ -76,7 +79,8 @@ def _e4_request(
 ) -> CriticArmRequest:
     manifest = pair.manifest.run_manifest(pair.case_id, Experiment.E4)
     return CriticArmRequest(
-        replace(pair, specialists=_operations(monkeypatch, manifest)), _CONFIG
+        replace(pair, specialists=_operations(monkeypatch, manifest)),
+        _CONFIG,
     )
 
 
@@ -152,6 +156,48 @@ def test_e4_paired_common_scoring_and_replay(
         first.revision_attempts == first.revisions_succeeded == int(not critic)
     )
     assert dict(first.usage)[Experiment.E4].reservations == 4 + int(not critic)
+
+
+def test_e2_prompt_version_does_not_change_e3_e4_findings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pair = _paired(monkeypatch)
+    changed = _with_e2_prompt(pair, "e2-generalist-independent-v1")
+    assert changed.manifest.digest != pair.manifest.digest
+    original_signatures = _original_signatures(monkeypatch, pair)
+    changed_signatures = _original_signatures(monkeypatch, changed)
+    assert original_signatures[0] == original_signatures[1]
+    assert changed_signatures[0] == changed_signatures[1]
+    assert original_signatures[0] == changed_signatures[0]
+
+
+def _with_e2_prompt(pair: MultiAgentRequest, prompt: str) -> MultiAgentRequest:
+    manifest = pair.manifest
+    arms = tuple(
+        replace(arm, prompt=prompt) if arm.arm is Experiment.E2 else arm
+        for arm in manifest.arms
+    )
+    return replace(pair, manifest=replace(manifest, arms=arms))
+
+
+def _original_signatures(
+    monkeypatch: pytest.MonkeyPatch, pair: MultiAgentRequest
+) -> tuple[tuple[object, ...], tuple[object, ...]]:
+    e3_manifest = pair.manifest.run_manifest(pair.case_id, Experiment.E3)
+    e3_request = replace(
+        pair, specialists=_operations(monkeypatch, e3_manifest)
+    )
+    e3 = run_multi_agent(e3_request, DecisionModel(), clock=clock)
+    e4 = run_critic_arm(
+        _e4_request(monkeypatch, pair),
+        DecisionAndRevisionModel(),
+        CriticModel("accept"),
+        clock=clock,
+    )
+    return (
+        _research_signature(e3.interpretation),
+        _research_signature(e4.revision.request.original),
+    )
 
 
 def _four_arms(

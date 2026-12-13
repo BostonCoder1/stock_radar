@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass
 from http.client import HTTPConnection, HTTPException, HTTPResponse
 import json
-from re import fullmatch
+from re import compile as compile_regex, fullmatch, sub
+from time import monotonic_ns
 from typing import Protocol, cast
 
 from .contracts import ContractError, RunManifest, validate_count, validate_ids
@@ -14,6 +16,9 @@ from .state import StopReason
 _MAX_BYTES = 65536
 _OLLAMA_MODEL = r"[a-zA-Z0-9_.-]{1,80}:[a-zA-Z0-9_.-]{1,48}"
 _OPENAI_MODEL = r"(?:gpt-[a-zA-Z0-9_.-]{1,80}|o[0-9][a-zA-Z0-9_.-]{0,80})"
+_SCHEMA_CONTEXT = compile_regex(r"In context=(\([^\n]*?\)):")
+_SECRET_VALUE = compile_regex(r"(?i)(bearer\s+|(?:sk|rk)-[a-z0-9_-]{8,})")
+_MAX_DIAGNOSTIC_TEXT = 1000
 
 
 def is_ollama_model(model: str) -> bool:
@@ -25,9 +30,33 @@ def is_openai_model(model: str) -> bool:
 
 
 class InferenceError(ValueError):
-    def __init__(self, reason: StopReason) -> None:
+    def __init__(
+        self,
+        reason: StopReason,
+        diagnostic: "ModelCallDiagnostic | None" = None,
+    ) -> None:
         super().__init__(reason.value)
         self.reason = reason
+        self.diagnostic = diagnostic
+
+
+@dataclass(frozen=True, slots=True)
+class ModelCallDiagnostic:
+    provider: str
+    elapsed_ms: int
+    stop_reason: StopReason | None = None
+    error_type: str | None = None
+    http_status: int | None = None
+    request_id: str | None = None
+    response_status: str | None = None
+    provider_stop_reason: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    validation: str = "not_run"
+    provider_code: str | None = None
+    provider_message: str | None = None
+    error_param: str | None = None
+    schema_path: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,11 +261,13 @@ class OpenAIModel:
 
     def __init__(self, client: _OpenAIClient | None = None) -> None:
         self._client = client
+        self.last_diagnostic: ModelCallDiagnostic | None = None
 
     def generate(self, request: ModelRequest, timeout_ms: int) -> str:
         _validate_openai_request(request, timeout_ms)
-        client = self._client or _openai_client()
+        started_ns = monotonic_ns()
         try:
+            client = self._client or _openai_client()
             response = client.responses.create(
                 model=request.config.model,
                 input=request.prompt,
@@ -246,8 +277,19 @@ class OpenAIModel:
                 timeout=timeout_ms / 1000,
             )
         except Exception as error:
-            _raise_openai_error(error)
-        return _openai_output(response, request)
+            diagnostic = _provider_error_diagnostic(error, started_ns)
+            self.last_diagnostic = diagnostic
+            _raise_openai_error(error, diagnostic)
+        self.last_diagnostic = _response_diagnostic(response, started_ns)
+        try:
+            output = _openai_output(response, request)
+        except InferenceError as error:
+            self.last_diagnostic = _validation_diagnostic(
+                self.last_diagnostic, error.reason
+            )
+            raise
+        self.last_diagnostic = _validated_diagnostic(self.last_diagnostic)
+        return output
 
 
 def _validate_openai_request(request: ModelRequest, timeout_ms: int) -> None:
@@ -267,16 +309,172 @@ def _structured_format(schema_json: str) -> dict[str, object]:
     }
 
 
-def _raise_openai_error(error: Exception) -> None:
+def _raise_openai_error(
+    error: Exception, diagnostic: ModelCallDiagnostic
+) -> None:
     try:
         from openai import APITimeoutError, OpenAIError
     except ImportError:
-        raise InferenceError(StopReason.EVIDENCE_UNAVAILABLE) from error
+        raise InferenceError(
+            StopReason.EVIDENCE_UNAVAILABLE, diagnostic
+        ) from error
     if isinstance(error, APITimeoutError) or isinstance(error, TimeoutError):
-        raise InferenceError(StopReason.TIMEOUT) from error
+        raise InferenceError(
+            StopReason.TIMEOUT,
+            _diagnostic_with_stop(diagnostic, StopReason.TIMEOUT),
+        ) from error
     if isinstance(error, OpenAIError):
-        raise InferenceError(StopReason.EVIDENCE_UNAVAILABLE) from error
+        raise InferenceError(
+            StopReason.EVIDENCE_UNAVAILABLE,
+            _diagnostic_with_stop(diagnostic, StopReason.EVIDENCE_UNAVAILABLE),
+        ) from error
     raise error
+
+
+def _provider_error_diagnostic(
+    error: Exception, started_ns: int
+) -> ModelCallDiagnostic:
+    message = _safe_provider_text(getattr(error, "message", None))
+    return ModelCallDiagnostic(
+        "openai",
+        _elapsed_ms(started_ns),
+        error_type=type(error).__name__,
+        http_status=_optional_int(getattr(error, "status_code", None)),
+        request_id=_optional_str(getattr(error, "request_id", None)),
+        validation="provider_error",
+        provider_code=_safe_provider_text(getattr(error, "code", None)),
+        provider_message=message,
+        error_param=_safe_provider_text(getattr(error, "param", None)),
+        schema_path=_schema_path(message),
+    )
+
+
+def _safe_provider_text(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    sanitized = _SECRET_VALUE.sub("[REDACTED]", value)
+    return sanitized[:_MAX_DIAGNOSTIC_TEXT]
+
+
+def _schema_path(message: str | None) -> str | None:
+    if message is None:
+        return None
+    match = _SCHEMA_CONTEXT.search(message)
+    if match is None:
+        return None
+    try:
+        context = ast.literal_eval(match.group(1))
+    except (SyntaxError, ValueError):
+        return None
+    if not isinstance(context, tuple) or not all(
+        isinstance(part, str) for part in context
+    ):
+        return None
+    return ".".join(context)
+
+
+def _diagnostic_with_stop(
+    diagnostic: ModelCallDiagnostic, reason: StopReason
+) -> ModelCallDiagnostic:
+    return ModelCallDiagnostic(
+        diagnostic.provider,
+        diagnostic.elapsed_ms,
+        stop_reason=reason,
+        error_type=diagnostic.error_type,
+        http_status=diagnostic.http_status,
+        request_id=diagnostic.request_id,
+        response_status=diagnostic.response_status,
+        provider_stop_reason=diagnostic.provider_stop_reason,
+        input_tokens=diagnostic.input_tokens,
+        output_tokens=diagnostic.output_tokens,
+        validation=diagnostic.validation,
+        provider_code=diagnostic.provider_code,
+        provider_message=diagnostic.provider_message,
+        error_param=diagnostic.error_param,
+        schema_path=diagnostic.schema_path,
+    )
+
+
+def _response_diagnostic(
+    response: object, started_ns: int
+) -> ModelCallDiagnostic:
+    from openai.types.responses import Response
+
+    if not isinstance(response, Response):
+        return ModelCallDiagnostic(
+            "openai",
+            _elapsed_ms(started_ns),
+            validation="invalid_response_type",
+        )
+    usage = response.usage
+    details = response.incomplete_details
+    return ModelCallDiagnostic(
+        "openai",
+        _elapsed_ms(started_ns),
+        request_id=response.id,
+        response_status=response.status,
+        provider_stop_reason=details.reason if details else None,
+        input_tokens=usage.input_tokens if usage else None,
+        output_tokens=usage.output_tokens if usage else None,
+        validation="received",
+    )
+
+
+def _validation_diagnostic(
+    diagnostic: ModelCallDiagnostic | None, reason: StopReason
+) -> ModelCallDiagnostic:
+    if diagnostic is None:
+        return ModelCallDiagnostic("openai", 0, reason, validation="failed")
+    return ModelCallDiagnostic(
+        diagnostic.provider,
+        diagnostic.elapsed_ms,
+        reason,
+        diagnostic.error_type,
+        diagnostic.http_status,
+        diagnostic.request_id,
+        diagnostic.response_status,
+        diagnostic.provider_stop_reason,
+        diagnostic.input_tokens,
+        diagnostic.output_tokens,
+        "failed",
+        diagnostic.provider_code,
+        diagnostic.provider_message,
+        diagnostic.error_param,
+        diagnostic.schema_path,
+    )
+
+
+def _validated_diagnostic(
+    diagnostic: ModelCallDiagnostic | None,
+) -> ModelCallDiagnostic | None:
+    if diagnostic is None:
+        return None
+    return ModelCallDiagnostic(
+        diagnostic.provider,
+        diagnostic.elapsed_ms,
+        request_id=diagnostic.request_id,
+        response_status=diagnostic.response_status,
+        provider_stop_reason=diagnostic.provider_stop_reason,
+        input_tokens=diagnostic.input_tokens,
+        output_tokens=diagnostic.output_tokens,
+        validation="accepted",
+        provider_code=diagnostic.provider_code,
+        provider_message=diagnostic.provider_message,
+        error_param=diagnostic.error_param,
+        schema_path=diagnostic.schema_path,
+    )
+
+
+def _elapsed_ms(started_ns: int) -> int:
+    return max(0, (monotonic_ns() - started_ns) // 1_000_000)
+
+
+def _optional_int(value: object) -> int | None:
+    return value if type(value) is int else None
+
+
+def _optional_str(value: object) -> str | None:
+    return value if isinstance(value, str) else None
 
 
 def _openai_output(response: object, request: ModelRequest) -> str:

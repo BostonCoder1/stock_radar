@@ -10,8 +10,13 @@ from typing import Callable, Iterator
 from pytest import MonkeyPatch
 
 from stock_radar.agents.evaluation.contracts import (
+    ArmProtocol,
     ExperimentManifest,
     OutcomeBook,
+)
+from stock_radar.agents.evaluation.generalist import PROMPT_ID as E2_PROMPT
+from stock_radar.agents.decision.validation import (
+    PROMPT_ID as E3_DECISION_PROMPT,
 )
 from stock_radar.agents.evaluation.multi_agent import SpecialistOperation
 from stock_radar.agents.harness.contracts import Experiment, RunManifest
@@ -29,7 +34,7 @@ from stock_radar.application import (
     ExecutionRequest,
 )
 import test_decision_synthesis as synthesis
-from test_decision_synthesis import _Model as SpecialistModel
+from evaluation_fixture_model import EvaluationSpecialistModel
 import test_evaluation_multi_agent as multi_agent
 from test_critic_interpretation import _Model as CriticModel
 from test_evaluation_baseline import _outcome
@@ -62,9 +67,13 @@ class FixtureModel:
 
     def generate(self, request: ModelRequest, timeout_ms: int) -> str:
         prompt = request.config.prompt_id
-        if prompt == "e2-generalist-8b-v1":
+        if prompt == E2_PROMPT:
             return GeneralistModel().generate(request, min(timeout_ms, 10))
         if prompt == "decision-6b-v1":
+            return DecisionAndRevisionModel().generate(
+                request, min(timeout_ms, 10)
+            )
+        if prompt == E3_DECISION_PROMPT:
             return DecisionAndRevisionModel().generate(
                 request, min(timeout_ms, 10)
             )
@@ -72,38 +81,42 @@ class FixtureModel:
             return CriticModel(self.critic).generate(
                 request, min(timeout_ms, 10)
             )
-        return SpecialistModel().generate(request, timeout_ms)
+        return EvaluationSpecialistModel().generate(request, timeout_ms)
 
 
 def _profile(
     request: ExecutionRequest, manifest: ExperimentManifest
 ) -> ExperimentManifest:
-    if request.mode is ExecutionMode.FIXTURE or request.model is None:
-        return manifest
-    arms = tuple(
-        (
-            replace(
-                arm,
-                model=request.model,
-                policy=replace(
-                    arm.policy,
-                    call_timeout_ms=request.timeout_ms,
-                    max_wall_ms=3 * request.timeout_ms,
-                ),
-            )
-            if arm.arm is not Experiment.E1
-            else arm
-        )
-        for arm in manifest.arms
-    )
+    arms = tuple(_profile_arm(arm, request) for arm in manifest.arms)
     return replace(manifest, arms=arms)
+
+
+def _profile_arm(arm: ArmProtocol, request: ExecutionRequest) -> ArmProtocol:
+    updated = (
+        replace(arm, prompt=E2_PROMPT) if arm.arm is Experiment.E2 else arm
+    )
+    if (
+        arm.arm is Experiment.E1
+        or request.mode is ExecutionMode.FIXTURE
+        or request.model is None
+    ):
+        return updated
+    return replace(
+        updated,
+        model=request.model,
+        policy=replace(
+            arm.policy,
+            call_timeout_ms=request.timeout_ms,
+            max_wall_ms=3 * request.timeout_ms,
+        ),
+    )
 
 
 def _specialists(
     patch: MonkeyPatch, manifest: RunManifest, model: Model
 ) -> tuple[SpecialistOperation, ...]:
     patch.setattr(synthesis, "_Model", lambda: model)
-    patch.setattr(multi_agent, "SpecialistModel", lambda: model)
+    patch.setattr(multi_agent, "EvaluationSpecialistModel", lambda: model)
     return multi_agent._operations(patch, manifest)
 
 

@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from enum import StrEnum
+import re
 
 from stock_radar.agents.harness.bundles import bundle_scope
 from stock_radar.agents.harness.contracts import Role, RunManifest
@@ -31,8 +32,10 @@ from .synthesis import (
     SpecialistEvidence,
 )
 
-PROMPT_ID = "decision-6b-v1"
-VERSION = "6c-v1"
+PROMPT_ID = "decision-6b-v2"
+LEGACY_PROMPT_ID = "decision-6b-v1"
+VERSION = "6c-v2"
+LEGACY_VERSION = "6c-v1"
 _REQUIRED = frozenset({Role.FUNDAMENTAL, Role.TECHNICAL, Role.RISK})
 
 
@@ -103,6 +106,7 @@ class ValidatedDecisionFinding:
     version: str = VERSION
     digest: str = ""
     explanation: DecisionExplanation | None = None
+    model_reason: str | None = None
 
     def to_json(self) -> str:
         return canonical_json(asdict(self))
@@ -288,7 +292,7 @@ def validate_decision(
 ) -> ValidatedDecisionFinding:
     """Validate a reply against the trusted, live-run Decision context."""
     _authorize_historical(context.bundle)
-    action, claims = _reply(reply, context)
+    action, claims, reason = _reply(reply, context)
     status = DecisionValidationStatus.ABSTAIN
     proposal = None
     if action is not Action.ABSTAIN:
@@ -302,13 +306,22 @@ def validate_decision(
         context_digest=context.scope.context,
         prompt_digest=prompt_digest,
         limitations=context.missing,
+        version=(
+            VERSION if context.scope.prompt == PROMPT_ID else LEGACY_VERSION
+        ),
+        model_reason=reason,
     )
     return seal_finding(result)
 
 
 def _reply(
     reply: str, context: DecisionContext
-) -> tuple[Action, tuple[DecisionClaim, ...]]:
+) -> tuple[Action, tuple[DecisionClaim, ...], str | None]:
+    if context.scope.prompt == PROMPT_ID:
+        action, raw_claims, reason = _parse_compact_reply(
+            reply, permitted_actions(context)
+        )
+        return action, _compact_claims(raw_claims, context.options), reason
     action, claims = parse_scoped_reply(
         reply,
         asdict(context.scope),
@@ -316,7 +329,53 @@ def _reply(
         context.checks,
         permitted_actions(context),
     )
-    return action, _claims(claims, context.options)
+    return action, _claims(claims, context.options), None
+
+
+def _parse_compact_reply(
+    reply: str, actions: tuple[Action, ...]
+) -> tuple[Action, object, str]:
+    data = strict_json(reply)
+    if type(data) is not dict or data.keys() != {"action", "reason", "claims"}:
+        raise InferenceError(StopReason.MALFORMED_RESULT)
+    label, reason = data["action"], data["reason"]
+    if type(label) is not str or label not in actions:
+        raise InferenceError(StopReason.INVALID_EVIDENCE)
+    if not _concise_reason(reason):
+        raise InferenceError(StopReason.MALFORMED_RESULT)
+    return Action(label), data["claims"], reason
+
+
+def _concise_reason(value: object) -> bool:
+    if (
+        type(value) is not str
+        or not value.strip()
+        or len(value) > 300
+        or "\n" in value
+    ):
+        return False
+    sentences = re.split(r"(?<=[.!?])\s+", value.strip())
+    return 1 <= len(sentences) <= 2 and all(row.strip() for row in sentences)
+
+
+def _compact_claims(
+    data: object, options: tuple[ClaimOption, ...]
+) -> tuple[DecisionClaim, ...]:
+    if type(data) is not list or len(data) != len(options):
+        raise InferenceError(StopReason.MALFORMED_RESULT)
+    remaining = {option.citation.evidence_id: option for option in options}
+    claims = []
+    for item in data:
+        if type(item) is not dict or item.keys() != {"id", "stance"}:
+            raise InferenceError(StopReason.MALFORMED_RESULT)
+        key = item["id"]
+        option = remaining.pop(key, None) if type(key) is str else None
+        if option is None:
+            raise InferenceError(StopReason.INVALID_EVIDENCE)
+        claims.append(_claim(option, item["stance"]))
+    if remaining:
+        raise InferenceError(StopReason.INVALID_EVIDENCE)
+    return tuple(sorted(claims, key=lambda claim: claim.role))
 
 
 def parse_scoped_reply(
@@ -495,10 +554,13 @@ def published_explanation(
     limitations = finding.limitations
     if run.proposal is None:
         limitations = (*limitations, (finding.reason or run.stop_reason).value)
-    return explain(
+    explanation = explain(
         run,
         bundle.risk_assessment if bundle else None,
         evidence,
         limitations,
         finding.status.value,
     )
+    if finding.model_reason:
+        explanation = replace(explanation, primary_reason=finding.model_reason)
+    return explanation

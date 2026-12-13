@@ -16,6 +16,8 @@ from stock_radar.agents.decision.synthesis import (
     bundle_reference_problem,
 )
 from stock_radar.agents.decision.validation import (
+    LEGACY_PROMPT_ID,
+    LEGACY_VERSION as LEGACY_DECISION_VERSION,
     PROMPT_ID,
     VERSION as DECISION_VERSION,
     ClaimOption,
@@ -392,7 +394,7 @@ def _check_products(
     ):
         raise _Rejected(ReviewIssueCode.SCOPE_MISMATCH)
     if (
-        finding.version != DECISION_VERSION
+        finding.version not in (DECISION_VERSION, LEGACY_DECISION_VERSION)
         or bundle.version != EVIDENCE_VERSION
         or ready.version != EVIDENCE_VERSION
         or bundle.digest != fingerprint(asdict(replace(bundle, digest="")))
@@ -518,7 +520,10 @@ def _citations(
         return _descriptive_citations(run, ready, finding)
     if finding.proposal is None and not finding.claims:
         return ()
-    if run.manifest.prompt_id != PROMPT_ID or finding.prompt_digest is None:
+    if (
+        run.manifest.prompt_id not in (PROMPT_ID, LEGACY_PROMPT_ID)
+        or finding.prompt_digest is None
+    ):
         raise _Rejected(ReviewIssueCode.SCOPE_MISMATCH)
     try:
         context = restore_decision_context(run.manifest, run.target, ready)

@@ -98,6 +98,15 @@ def _response(
         ]
     elif text:
         data["output"][0]["content"][0]["text"] = text
+    data["output"].insert(
+        0,
+        {
+            "id": "rs_test",
+            "type": "reasoning",
+            "summary": [],
+            "encrypted_content": "opaque-test-reasoning-content",
+        },
+    )
     return openai.types.responses.Response.model_validate(data)
 
 
@@ -126,6 +135,12 @@ def test_responses_request_uses_json_schema_and_bounded_options() -> None:
     assert output_format["schema"] == json.loads(_SCHEMA)
 
 
+def test_output_text_ignores_preceding_reasoning_items() -> None:
+    output, _ = _run(_response('{"ok":true}'))
+    assert output == '{"ok":true}'
+    assert "opaque-test-reasoning-content" not in output
+
+
 def test_timeout_and_incomplete_output_are_typed_failures() -> None:
     timeout_client = FakeResponses(error=TimeoutError())
     with pytest.raises(InferenceError) as timeout_error:
@@ -147,6 +162,59 @@ def test_sdk_api_failures_are_not_retried_or_returned_as_output() -> None:
     with pytest.raises(InferenceError) as error:
         _run(error=api_error)
     assert error.value.reason is StopReason.EVIDENCE_UNAVAILABLE
+    diagnostic = error.value.diagnostic
+    assert diagnostic is not None
+    assert diagnostic.provider == "openai"
+    assert diagnostic.error_type == "APIConnectionError"
+    assert diagnostic.validation == "provider_error"
+
+
+def test_bad_schema_error_records_sanitized_provider_diagnostics() -> None:
+    import httpx
+
+    request = httpx.Request("POST", "https://api.openai.com/v1/responses")
+    response = httpx.Response(400, request=request)
+    message = (
+        "Invalid schema: In context=('properties', 'checks'): "
+        "enum array is unsupported; bearer sk-proj-secretvalue"
+    )
+    provider_error = openai.BadRequestError(
+        message,
+        response=response,
+        body={
+            "code": "invalid_json_schema",
+            "param": "text.format.schema",
+            "message": message,
+        },
+    )
+
+    with pytest.raises(InferenceError) as raised:
+        _run(error=provider_error)
+
+    diagnostic = raised.value.diagnostic
+    assert diagnostic is not None
+    assert diagnostic.http_status == 400
+    assert diagnostic.provider_code == "invalid_json_schema"
+    assert diagnostic.error_param == "text.format.schema"
+    assert diagnostic.schema_path == "properties.checks"
+    assert diagnostic.provider_message is not None
+    assert "('properties', 'checks')" in diagnostic.provider_message
+    assert "sk-proj-secretvalue" not in diagnostic.provider_message
+    assert "[REDACTED]" in diagnostic.provider_message
+    assert raised.value.reason is StopReason.EVIDENCE_UNAVAILABLE
+
+
+def test_openai_model_retains_safe_response_usage_and_timing() -> None:
+    client = FakeResponses(_response('{"ok":true}'))
+    model = OpenAIModel(FakeClient(client))
+    model.generate(_REQUEST, 3210)
+    diagnostic = model.last_diagnostic
+    assert diagnostic is not None
+    assert diagnostic.validation == "accepted"
+    assert diagnostic.response_status == "completed"
+    assert diagnostic.input_tokens == 8
+    assert diagnostic.output_tokens == 5
+    assert diagnostic.elapsed_ms >= 0
 
 
 def test_sdk_client_is_constructed_with_retries_disabled(

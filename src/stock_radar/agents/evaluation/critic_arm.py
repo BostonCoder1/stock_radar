@@ -13,6 +13,7 @@ from stock_radar.agents.critic.review import (
     CriticReviewRequest,
 )
 from stock_radar.agents.critic.validation import PROMPT_ID
+from stock_radar.agents.decision.validation import LEGACY_PROMPT_ID
 from stock_radar.agents.critic.revision import (
     CriticRevisionRequest,
     RevisionResult,
@@ -118,9 +119,16 @@ def _paired_manifest(research: MultiAgentRequest) -> RunManifest:
         ),
         max_critic_revisions=0,
     )
-    if replace(e4, request=e3.request, policy=policy) != e3 or (
-        Role.CRITIC not in e4.policy.allowed_roles
-        or e4.policy.max_critic_revisions != 1
+    if (
+        e4.prompt_id != LEGACY_PROMPT_ID
+        or replace(
+            e4, request=e3.request, policy=policy, prompt_id=e3.prompt_id
+        )
+        != e3
+        or (
+            Role.CRITIC not in e4.policy.allowed_roles
+            or e4.policy.max_critic_revisions != 1
+        )
     ):
         raise ContractError("E4 must share the E3 research profile")
     return e4
