@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+/.validation-evidence/
+/data/
+
+# Internal documentation and editable diagrams
+/docs/contracts/
+/docs/history/
+/docs/validation/
+*.drawio
+
+# Local paper build inputs and submission artifacts
+/docs/final_project/paper.tex
+/docs/final_project/architecture.tex
+/docs/final_project/local_observations.tex
+/docs/final_project/Stock_Radar_Final_Project.pdf
+/docs/final_project/architecture.pdf
+/Stock_Radar_Submission.zip
+/docs/final_project/Stock_Radar_Submission.zip
+/stock_radar_source.zip
+/docs/decisions
+/Agents.md
+/.test-tmp/
