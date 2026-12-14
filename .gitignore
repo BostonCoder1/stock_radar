@@ -1,4 +1,5 @@
 __pycache__/
+.DS_Store
 *.py[cod]
 .env
 .env.*
@@ -10,7 +11,9 @@ __pycache__/
 /docs/contracts/
 /docs/history/
 /docs/validation/
-*.drawio
+/architecture/Stock_Radar_Data_Ingestion_Architecture_v1_1.drawio
+/architecture/Stock_Radar_Data_Ingestion_Architecture_v1_2.drawio
+/agents/architecture/implementation.drawio
 
 # Local paper build inputs and submission artifacts
 /docs/final_project/paper.tex
@@ -24,3 +27,22 @@ __pycache__/
 /docs/decisions
 /Agents.md
 /.test-tmp/
+
+# Homework 5 editable diagram and generated artifacts (keep local)
+/hw5/figures/*.drawio
+/hw5/figures/*.pdf
+!/hw5/figures/architecture.pdf
+/hw5/figures/architecture.tex
+/hw5/.DS_Store
+/hw5/evidence/claim_matrix.md
+/hw5/evidence/execution_summary.md
+/hw5/evidence/execution_trace.md
+/hw5/submission/*.zip
+/hw5/report/*.aux
+/hw5/report/*.bbl
+/hw5/report/*.blg
+/hw5/report/*.log
+/hw5/report/*.out
+/hw5/report/*.pdf
+/hw5/report/Suman_GAUTAM_HW5.tex
+/.DS_Store

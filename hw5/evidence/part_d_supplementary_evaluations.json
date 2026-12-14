@@ -1,0 +1,110 @@
+{
+  "title": "Homework 5 Part D supplementary evaluations",
+  "scope": "Existing fixtures and tests only; no production or certified fixture changes.",
+  "primary_run_consistency": {
+    "primary_artifact": "execution_audit.json",
+    "console_log": "execution.log",
+    "risk_run_id_matches": true,
+    "risk_run_id": "ccb13d1ac89e64b78d6eeb50e9a8f328d7995811045d06a9425004b1710480f2",
+    "action_matches": true,
+    "evaluator_return_matches": true,
+    "note": "The embedded digest fields differ by serialization layer (result digest in console summary versus exported artifact digest); shared risk run ID and substantive outcome establish these are the same primary execution."
+  },
+  "cli_probes": [
+    {
+      "scenario_factory": "stock_radar_scenario:abstain",
+      "artifact": "e3_factory_abstain_probe.json",
+      "artifact_digest": "a49f0bd013fb5c04d2b43e8f08447183fd705a208948352819f5b8d460064c6d",
+      "scenario_name": "8c-single-case-v1-inconclusive",
+      "input_condition": "The factory sets its Critic disposition to 'inconclusive'; E3 has no Critic role and zero Critic revisions.",
+      "expected_behavior_for_e3": "No Critic execution; retain the ordinary E3 decision path because the Critic setting is E4-only.",
+      "actual": {
+        "execution_status": "complete",
+        "action": "BUY",
+        "quantity": "10",
+        "risk_status": "pass",
+        "final_gate_status": "gate_passed",
+        "stop_reason": "gate_passed",
+        "evaluation_status": "scored",
+        "coverage": "1",
+        "simulated_return": "0.088",
+        "critic_handoff": false
+      },
+      "expected_e3_behavior_satisfied": true,
+      "abstention_or_challenge_demonstrated": false
+    },
+    {
+      "scenario_factory": "stock_radar_scenario:challenge",
+      "artifact": "e3_factory_challenge_probe.json",
+      "artifact_digest": "4c778b930f0e7d3e144274b041ddcdc87bc7c64dc4f259b6a3156c5eb8093b11",
+      "scenario_name": "8c-single-case-v1-challenge",
+      "input_condition": "The factory sets its Critic disposition to 'challenge'; E3 has no Critic role and zero Critic revisions.",
+      "expected_behavior_for_e3": "No Critic execution; retain the ordinary E3 decision path because the Critic setting is E4-only.",
+      "actual": {
+        "execution_status": "complete",
+        "action": "BUY",
+        "quantity": "10",
+        "risk_status": "pass",
+        "final_gate_status": "gate_passed",
+        "stop_reason": "gate_passed",
+        "evaluation_status": "scored",
+        "coverage": "1",
+        "simulated_return": "0.088",
+        "critic_handoff": false
+      },
+      "expected_e3_behavior_satisfied": true,
+      "abstention_or_challenge_demonstrated": false
+    }
+  ],
+  "decision_abstention_guard": {
+    "test": "tests/agents/test_decision_interpretation.py::test_unknown_historical_availability_and_missing_roles_abstain",
+    "command": "PYTHONDONTWRITEBYTECODE=1 TMPDIR=.test-tmp PYTHONPATH=src:tests/agents python -m pytest -q tests/agents/test_decision_interpretation.py::test_unknown_historical_availability_and_missing_roles_abstain",
+    "test_result": "1 passed",
+    "input_condition": "The only Fundamental handoff has unknown availability; required roles/evidence are unavailable.",
+    "expected_behavior": "Fail closed: no model call or proposal; Decision abstains with fundamental_unavailable.",
+    "actual": {
+      "finding_status": "abstain",
+        "decision": "ABSTAIN; no proposal",
+      "limitations": [
+        "fundamental_unavailable",
+        "risk_unavailable",
+        "sector_macro_unavailable",
+        "technical_unavailable"
+      ],
+      "model_calls": 0,
+      "proposal": null,
+      "execution_phase": "abstain",
+        "final_gate_status": "No actionable gate pass; retrieval-only abstention",
+      "stop_reason": "retrieval_only",
+      "risk_status": "unavailable/not reached",
+      "evaluation": "not scored; component-level test"
+    },
+    "expected_behavior_satisfied": true
+  },
+  "risk_veto_guard": {
+    "test": "tests/agents/test_evaluation_multi_agent.py::test_e3_risk_blocks_before_decision_model[veto-risk_veto]",
+    "suite_command": "PYTHONDONTWRITEBYTECODE=1 TMPDIR=.test-tmp PYTHONPATH=src:tests/agents python -m pytest -q tests/agents/test_evaluation_multi_agent.py::test_e3_risk_blocks_before_decision_model",
+    "test_result": "3 passed (veto, abstain, error); VETO parameter independently passed",
+    "input_condition": "Existing E3 test helper supplies RiskStatus.VETO and tight exposure constraints.",
+    "expected_behavior": "Risk veto prevents Decision model invocation and produces no proposal.",
+    "actual": {
+      "decision_issue": "risk_veto",
+        "decision": "Blocked before Decision inference; no proposal",
+      "risk_status": "veto",
+      "model_calls": 0,
+      "gate_phase": "abstain",
+        "final_gate_status": "No actionable gate pass; blocked at risk guard",
+      "gate_stop_reason": "retrieval_only",
+      "gate_proposal": null,
+      "finding_status": "blocked",
+      "evaluation": "not scored; run_multi_agent guard test, not application-level execution"
+    },
+    "expected_behavior_satisfied": true
+  },
+  "diagnostic_test_batch": {
+    "result": "4 failed, 4 passed",
+    "failure_scope": "test_model_abstention_cannot_be_upgraded and three Decision-layer authoritative-risk parameter cases failed before assertions: existing _risk helper raised IndexError at received[0].",
+    "disposition": "Not treated as a behavioral result. Separate unknown-availability test and E3 multi-agent veto suite passed; no code or fixture was changed."
+  },
+  "coverage_conclusion": "E3 has no supported end-to-end, scored abstention or risk-veto scenario factory. The CLI abstain/challenge factory values configure E4 Critic responses only; E3 ignores them. Existing tests demonstrate Decision-layer abstention and E3 specialist risk-veto guards, but neither invokes the independent evaluator."
+}
