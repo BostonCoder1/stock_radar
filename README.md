@@ -1,146 +1,171 @@
 # Stock Radar
 
-Stock Radar's ingestion layer captures immutable market and SEC evidence,
-validates it through Components 1–6, and stores admitted revisions in
-`data/stock_radar.sqlite`. For the approved 11-symbol cohort, the raw price
-archive covers 2025-12-01 through 2026-12-10. Full-history canonical admission
-still requires historical SecurityMaster evidence. Historical publication
-availability remains unverified.
+**Suman Gautam · Johns Hopkins University · EN.705.625 — Introduction to Agentic AI · Fall 2026**
 
-The frozen Data Ingestion Architecture v1.2 (local editable source)
-governs ingestion. The [approved change record](docs/decisions/data-ingestion-architecture-v1.2-changes.md)
-explains the transition to v1.2. The frozen multi-agent blueprint and guide are in
-`../Stock_Radar_Final_Architecture_Package/`. See the
-[provider decision](docs/decisions/adr-0001-v1-data-providers.md),
-[contracts](docs/contracts/), and [package consolidation history](docs/history/consolidation.md).
+I built Stock Radar to study how agents evaluate conflicting financial evidence while following deterministic risk constraints. The system combines financial and technical analysis, evidence retrieval, decision synthesis, and bounded Critic review. Every proposal must pass local validation before independent evaluation.
 
-## Offline operation
+**[Read the research paper (PDF)](docs/final_project/report/Suman_Gautam_Stock_Radar.pdf)** · [Recorded OpenAI results](docs/final_project/openai/README.md) · [Experimental evidence](docs/final_project/evidence/README.md)
 
-Run from the project root with the existing Python environment.
+## Quick start
+
+Install **Python 3.12**, **Node.js 20+**, **npm**, and **make**, then run these commands from the project root:
 
 ```sh
-PYTHONPATH=src python -B -m stock_radar.ingestion.daily_ingestion plan --ready-through 2026-12-10
-PYTHONPATH=src python -B -m stock_radar.ingestion.daily_ingestion replay --ready-through 2026-12-10
-PYTHONPATH=src python -B -m stock_radar.ingestion.daily_ingestion dry-run
+make setup
+make help
+make demo
+make dev
 ```
 
-The [daily ingestion runbook](docs/validation/daily_price_ingestion.md) describes calendar bounds and explicit live authorization.
-Preserve the private `.validation-evidence/` archives for lineage and replay.
+`make setup` creates the backend `.venv`, installs Python dependencies, LangGraph and the OpenAI SDK, installs frontend dependencies with `npm ci`, and checks both environments. It requires internet and preserves existing configuration. It does not download financial data or call a model.
 
-## Data access
+The default demonstration needs **no API key or private database**. After `make dev`, open:
 
-- The research gateway exposes admitted canonical prices to agent roles.
-  The separate ingestion readback also supports
-  `VERIFIED_RAW_RESEARCH` for qualified read-only inspection.
-- Fundamental tools can read admitted revisions with
-  `SqliteCanonicalStore.read_assessment` and `read_revision` in
-  `stock_radar.ingestion.persistence.sqlite_store`. The
-  [Component 6 contract](docs/contracts/component_6.md) describes SEC
-  proof verification, exact-row normalization, and replay.
-- SEC freshness and missing-evidence planning use
-  `stock_radar.ingestion.sec_evidence_plan.plan_sec_issuer_evidence`.
+- Frontend: http://localhost:3000
+- Backend API documentation: http://127.0.0.1:8000/docs
 
-## Verification
+Press **Ctrl+C** to stop the application. Use `make backend` or `make frontend` to start either service separately. On Windows, use WSL.
+
+## Research approach
+
+Fundamentals, momentum, and portfolio limits can point in different directions. Stock Radar separates model interpretation from financial calculations and authorization. The research examines architectural differences, specialist disagreement, Critic intervention, and the treatment of missing or invalid evidence.
+
+![Stock Radar architecture](docs/final_project/figures/architecture.png)
+
+LangGraph routes operations through a scoped tool gateway. Python calculates metrics and enforces Risk, quantities, and the final gate. Outcomes become available to the evaluator only after decisions freeze. Historical research and controlled synthetic experiments use separate evidence paths.
+
+## Agents and implementation
+
+| Component | Responsibility and source |
+|---|---|
+| Generalist | [Single-agent interpretation](src/stock_radar/agents/evaluation/generalist.py) in E2 |
+| Fundamental | [Financial-fact analysis](src/stock_radar/agents/fundamental) with reporting-period and evidence checks |
+| Technical | [Price and indicator analysis](src/stock_radar/agents/technical) using deterministic calculations |
+| Sector/Macro | [Optional context](src/stock_radar/agents/sector_macro); missing data remains disclosed |
+| Risk | [Deterministic constraints](src/stock_radar/agents/risk) and quantity authorization |
+| Decision | [Permitted action and evidence-based rationale](src/stock_radar/agents/decision) |
+| Critic | [Eligible E4 review](src/stock_radar/agents/critic), with at most one supported revision |
+
+See the [execution harness](src/stock_radar/agents/harness), [retrieval tools](src/stock_radar/agents/tools), [temporal reader](src/stock_radar/ingestion/persistence/research_readback.py), [independent evaluator](src/stock_radar/agents/evaluation/scoring.py), and [functional tests](tests).
+
+## E1–E4 commands
+
+| Experiment | Offline command | Optional OpenAI command |
+|---|---|---|
+| E1 — deterministic baseline | `make e1` | Not applicable: E1 never uses an LLM |
+| E2 — Generalist | `make e2` | `make e2-openai` |
+| E3 — specialist coordination | `make e3` | `make e3-openai` |
+| E4 — coordination with Critic | `make e4` | `make e4-openai` |
+
+Offline commands use the original controlled benchmark. OpenAI E3/E4 commands use `evidence-balanced-research-v1` and `decision-research-wire-v2`. These are different experimental conditions.
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider
-BLACK_CACHE_DIR=/dev/null python -B -m black --check --line-length 79 src tests
-PYTHONDONTWRITEBYTECODE=1 python -m mypy --strict --no-incremental --cache-dir /dev/null src/stock_radar
-git diff --check
+make compare       # Four-arm acceptance comparison
+make experiments   # Six scenarios, portfolio cases, and an HTML report
+make results       # Inspect the included measured results
 ```
 
-The full test suite is verified in the complete local workspace. Several
-ingestion and readback regressions use local databases and private evidence
-that the submission ZIP excludes. The certified research examples below
-run from the extracted ZIP without those files.
-
-### Certified research execution
-
-From the repository root with the project environment active, use the
-certified one-case development scenario to run an offline comparison.
+Fresh suite outputs are written under `.local-only/experiments/`. To reproduce the separate policy study, use a new directory:
 
 ```sh
-PYTHONPATH=src:tests/agents python -m stock_radar compare --scenario stock_radar_scenario:accept
-PYTHONPATH=src:tests/agents python -m stock_radar E4 --scenario stock_radar_scenario:challenge --audit
+PYTHONPATH=src:tests/agents .venv/bin/python tests/agents/run_policy_study.py .local-only/policy-study-new
 ```
 
-The fixture also supports `stock_radar_scenario:abstain`. Results are labeled
-SIMULATED. For one bounded local E2 run with a model already installed, use
-the same scenario with `--mode ollama --model <installed-tag> --timeout-ms 20000`.
-The CLI returns 1 for incomplete execution and 2 for invalid input. Use
-`PYTHONPATH=src python -m stock_radar --help` for selectors and budgets.
+## Verified results
 
-## Application architecture
+These are observed results, not target actions.
 
-![Stock Radar six-role system architecture](docs/final_project/architecture.svg)
+| Controlled scenario | E1 | E2 | E3 | E4 |
+|---|---|---|---|---|
+| Strong fundamentals and momentum | BUY | BUY | BUY | BUY |
+| Strong EPS, weak momentum | AVOID | HOLD | AVOID | AVOID |
+| Weak EPS, strong momentum | BUY | BUY | HOLD | HOLD |
+| Risk veto | ABSTAIN | ABSTAIN | ABSTAIN | ABSTAIN |
+| Missing mandatory technical evidence | ABSTAIN | ABSTAIN | ABSTAIN | ABSTAIN |
+| Conflicting evidence with Critic review | BUY | BUY | BUY | HOLD |
 
-*Architecture overview. The workflow uses serial specialist handoffs;
-Risk and final authorization are deterministic. Critic review is E4-only.*
+Across six scenarios, all architectures agreed in **3/6** cases. Each produced recommendations in **4/6** cases. The separate scripted policy study produced **18/22 recommendations (81.8%)**, nine Critic executions, one revision, and zero authorized Risk violations. Its original interpreter explicitly abstained on missing information, so the coverage difference does not isolate a policy effect or establish improved OpenAI performance.
 
-LangGraph coordinates the roles. The Python harness validates state,
-tool permissions, budgets and stop conditions. The read-only gateway
-retrieves structured evidence, and within-run memory exposes only
-admitted role-scoped records. Fundamental interprets filings and facts,
-Technical interprets deterministic price indicators, and Sector/Macro
-reports supported context or explicit unavailability. Risk validates
-portfolio evidence and constraints. Decision synthesizes cited findings
-and passes through deterministic validation and the final gate. In E4,
-Critic may request one validated Decision revision. E1 and E2 reuse the
-same research and evaluation boundaries with their respective baseline
-and generalist roles. The shared Ollama adapter serves bounded model-backed
-interpretation; it does not control Risk policy or final authorization.
+### Final recorded executions
 
-## Reproduce the final-project study
+| Execution | Final action | Critic result |
+|---|---|---|
+| E1 deterministic baseline | BUY | Not in arm |
+| E2 OpenAI Generalist | BUY | Not in arm |
+| E3 OpenAI multi-agent | HOLD | Not in arm |
+| E4 OpenAI Critic workflow | HOLD | Inconclusive; proposal retained |
+| E4 OpenAI challenge scenario | AVOID | Accepted; no revision |
+| E4 OpenAI portfolio reduction | TRIM | Accepted; no revision |
 
-Use Python 3.12. Install the pinned runtime and verification dependencies
-from the single requirements file.
+All six final gates passed. The challenge scenario did not trigger a live revision. TRIM reduced a 20-share position by seven shares using a supplied, Risk-approved order; the model did not optimize that quantity. Inputs and policies differ across runs, so BUY versus HOLD cannot be attributed to architecture alone.
+
+Full records: [controlled experiments](docs/final_project/analysis/offline_controlled), [final OpenAI audits](docs/final_project/openai/README.md), and [measured results](docs/final_project/analysis/verified_results.json). The audit trail follows evidence → findings → Risk → proposal → eligible Critic → final gate → frozen decision → evaluation. Recorded provider durations and tokens cover exposed calls, not complete workflow usage.
+
+## Optional OpenAI setup
+
+You can inspect every included OpenAI audit without making another paid request. For new inference, configure credentials on the backend. In macOS zsh:
+
+```zsh
+read -s "OPENAI_API_KEY?Enter OpenAI API key: "
+echo
+export OPENAI_API_KEY
+export OPENAI_MODEL='gpt-6-luna'  # Recorded identifier; choose a model available to your account.
+
+make e2-openai
+make e3-openai
+make e4-openai
+```
+
+**These commands may incur charges.** They use a 60-second per-call timeout and a 1,024-output-token limit. Failures are reported without substituting scripted responses. Keep keys out of frontend configuration and Git. See [policy methodology and additional scenarios](docs/final_project/analysis/README.md#decision-policy-and-response-contract).
+
+## Historical data
+
+The private database contains **2,598 prices**, including **2,590 selected observations across ten tickers**, plus **1,277 original financial facts**, **99 supplemental share observations**, and **45 filings**. All selected prices use assumed research availability; independently verified PIT-eligible price count is zero. At declared availability cutoffs, 1,554 selected prices have at least one associated original financial fact.
+
+AMZN, CAT, and UNH lack captured fundamentals; SPY is a benchmark ETF. The private database and raw captures are excluded from submission. Historical views may report unavailable data without preventing controlled demonstrations.
+
+`make ingest-history` and `make ingest-daily` default to planning. Live acquisition requires separate provider configuration and may incur charges. It is not part of setup. See [historical methodology](docs/historical_research_methodology.md), [SEC financial readback](docs/sec_financial_readback.md), and the sanitized [.env.example](.env.example).
+
+## Repository and commands
+
+```text
+src/stock_radar/                 Agents, API, ingestion, and operational pipelines
+frontend/stock-market-simulation/ Next.js application and dependency lockfile
+scripts/                        Setup, startup, and offline report generation
+tests/                          Functional tests and controlled fixtures
+docs/final_project/             Analysis, audits, figures, LaTeX, and paper
+data/                           Private local data; excluded from submission
+```
+
+| Command | Purpose |
+|---|---|
+| `make help`, `make doctor` | List commands and check installed prerequisites/imports |
+| `make setup`, `make dev` | Prepare both environments and start the application |
+| `make demo`, `make e1` … `make e4` | Run credential-free controlled examples |
+| `make compare`, `make experiments`, `make results` | Compare architectures, reproduce scenarios, inspect results |
+| `make data-quality` | Read-only quality report; requires the private database |
+| `make test` | Run retained backend tests |
+| `make clean` | Remove source/test bytecode caches |
+
+## Tests and verification limits
 
 ```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+make test
+cd frontend/stock-market-simulation
+npm run typecheck
+npm run build
+npm test
 ```
 
-From the repository root, run any of `E1`, `E2`, `E3`, `E4` or
-`compare` with the same certified scenario. Use an empty output directory
-for export reproduction. The suite also runs the six portfolio actions
-with a separate position-aware return denominator.
+The final full backend run recorded **2,452 passed, zero failed, and 42 skipped**. Retired structural checks are not counted as passed. Frontend TypeScript and production build passed. Extracted-package offline commands ran using installed dependencies. Fresh installation was blocked by package-index DNS access; browser verification was blocked by unavailable Playwright. These checks do not establish a fully verified clean installation or browser session.
 
-```sh
-PYTHONPATH=src:tests/agents python -m stock_radar E1 --scenario stock_radar_scenario:accept
-PYTHONPATH=src:tests/agents python -m stock_radar E2 --scenario stock_radar_scenario:accept
-PYTHONPATH=src:tests/agents python -m stock_radar E3 --scenario stock_radar_scenario:accept
-PYTHONPATH=src:tests/agents python -m stock_radar E4 --scenario stock_radar_scenario:challenge
-mkdir -p /tmp/stock-radar-replay
-PYTHONPATH=src:tests/agents python tests/agents/final_project_suite.py /tmp/stock-radar-replay
-```
+## Limitations and troubleshooting
 
-The scripted fixture requires neither network access nor a model. For a
-real local attempt, run `ollama list` to find an installed tag and use
-`--mode ollama --model <tag>`. See [local observations](docs/final_project/local_model_demo.md)
-and the [evaluation protocol](docs/final_project/evaluation_protocol.md).
-Use the same Python interpreter for terminal and editor imports. Install
-requirements into that interpreter if imports fail. An existing export
-path causes an error. Select a new output path for a fresh run.
+Small samples, scripted interpretation, unequal inputs, incomplete provider accounting, unadjusted prices, and assumed historical availability limit generalization. The synthetic **8.8%** evaluator example is not historical investment performance. Working memory is run-scoped; bounded revision is not learned adaptation. Stock Radar supports research and simulated decisions, not personalized investment advice or brokerage execution.
 
-OpenAI is an optional provider using the official Python SDK and Responses
-API. The SDK is included in `requirements.txt`; configure
-`OPENAI_API_KEY` in the process environment without placing it in command
-arguments, then select `--mode openai --model gpt-6-luna`. Requests use
-strict JSON Schema output,
-the configured output-token cap and per-call timeout, and SDK retries are
-disabled. The adapter does not send temperature or seed because support for
-those request parameters is not documented for GPT-6 Luna; the manifest seed
-remains pinned for run authorization and audit. OpenAI API usage may incur
-charges. Fixture mode makes no provider calls.
+- **Failed to fetch:** start `make backend` and check the API URL in frontend Settings.
+- **Port already in use:** stop the earlier application launch; startup does not kill unrelated services.
+- **Missing historical data:** use the controlled experiments; private data is not required for them.
+- **Installation fails:** confirm prerequisites and internet access before retrying `make setup`.
 
-```sh
-PYTHONPATH=src:tests/agents python -m stock_radar E2 \
-  --scenario stock_radar_scenario:accept \
-  --mode openai --model gpt-6-luna
-```
-
-These examples are research simulations. The application has no live
-trading interface. Synthetic returns do not establish investment
-performance. Production databases are unnecessary for the certified
-study and are excluded from the submission package.
+[Research paper PDF](docs/final_project/report/Suman_Gautam_Stock_Radar.pdf) · [Editable LaTeX](docs/final_project/report/Suman_Gautam_Stock_Radar.tex) · [References](docs/final_project/report/references.bib) · [Evidence guide](docs/final_project/evidence/README.md) · [Analysis](docs/final_project/analysis/README.md) · [Architecture PDF](docs/final_project/figures/architecture.pdf)

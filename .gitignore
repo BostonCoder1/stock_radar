@@ -23,8 +23,18 @@ __pycache__/
 /docs/final_project/architecture.pdf
 /Stock_Radar_Submission.zip
 /docs/final_project/Stock_Radar_Submission.zip
+/docs/final_project/figures/*.drawio
+/docs/final_project/figures/*.pdf
+/docs/final_project/report/*.aux
+/docs/final_project/report/*.bbl
+/docs/final_project/report/*.blg
+/docs/final_project/report/*.log
+/docs/final_project/report/*.out
+/docs/final_project/report/*.fls
+/docs/final_project/report/*.fdb_latexmk
+/docs/final_project/report/*.pdf
+/docs/final_project/submission/*.zip
 /stock_radar_source.zip
-/docs/decisions
 /Agents.md
 /.test-tmp/
 
@@ -46,3 +56,49 @@ __pycache__/
 /hw5/report/*.pdf
 /hw5/report/Suman_GAUTAM_HW5.tex
 /.DS_Store
+
+# Local maintenance, packaging, diagnostics and generated experiment output
+/.local-only/
+/frontend/stock-market-simulation/node_modules/
+/frontend/stock-market-simulation/.next/
+/frontend/stock-market-simulation/.vercel/
+/frontend/stock-market-simulation/tsconfig.tsbuildinfo
+
+# Project-only generated caches and local environments (hw5 rules unchanged)
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/.venv/
+/venv/
+/frontend/stock-market-simulation/.impeccable/
+/docs/methodology.aux
+/docs/methodology.log
+
+# Generated project ZIP archives (Homework 5 rules unchanged)
+/*.zip
+/docs/**/*.zip
+
+# Local LaTeX sources (Homework 5 rules unchanged)
+/*.tex
+/docs/**/*.tex
+
+# Generated project PDFs (Homework 5 rules unchanged)
+/*.pdf
+/docs/**/*.pdf
+
+# Disposable figure build outputs
+/docs/final_project/figures/*.aux
+/docs/final_project/figures/*.log
+/docs/final_project/figures/*.out
+/docs/final_project/figures/*.fls
+/docs/final_project/figures/*.fdb_latexmk
+
+# Required academic source, vector figures, and linked research paper
+!/docs/final_project/report/Suman_Gautam_Stock_Radar.tex
+!/docs/final_project/report/Suman_Gautam_Stock_Radar.pdf
+!/docs/final_project/figures/architecture.tex
+!/docs/final_project/figures/coordination.tex
+!/docs/final_project/figures/coverage.tex
+!/docs/final_project/figures/architecture.pdf
+!/docs/final_project/figures/coordination.pdf
+!/docs/final_project/figures/coverage.pdf

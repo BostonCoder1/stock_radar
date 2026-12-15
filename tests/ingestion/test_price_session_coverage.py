@@ -75,31 +75,15 @@ NYSE_SOURCES = (
 
 
 def _calendar(mic: str = "XNAS") -> CalendarApproval:
-    nasdaq = mic == "XNAS"
-    directory = ROOT / (
-        "aapl-basic-one-year-v1" if nasdaq else "nyse-one-year-calendars-v1"
-    )
-    stem = "xnas-one-year" if nasdaq else mic.lower()
-    return CalendarApproval(
-        mic,
-        "v1",
-        START,
-        END,
-        CalendarArtifact(directory / f"{stem}-sessions-v1.txt", DATES_DIGEST),
-        CalendarArtifact(
-            directory / f"{stem}-exceptions-v1.csv",
-            XNAS_EXCEPTIONS if nasdaq else NYSE_EXCEPTIONS,
-        ),
-        CalendarArtifact(
-            directory / "sources.tsv", XNAS_SOURCES if nasdaq else NYSE_SOURCES
-        ),
-    )
+    from synthetic_fixtures import calendar
+
+    return calendar(mic, START, END)
 
 
 def _archive(symbol: str) -> Path:
-    if symbol == "AAPL":
-        return ROOT / "aapl-one-year-raw-only-v1" / "raw.sqlite"
-    return ROOT / "one-year-cohort-raw-v1" / symbol / "raw.sqlite"
+    from synthetic_fixtures import archive
+
+    return archive(symbol)
 
 
 def _cohort_plan(symbol: str, mic: str) -> PricePlan:

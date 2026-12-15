@@ -739,6 +739,9 @@ def _admit_reconciled_capture(
     raw = SqliteRawStore(database)
     run_id, request_id = coverage.receipt.run_id, coverage.receipt.request_id
     raw.import_verified_run(coverage.archive, run_id, request_id)
+    SqliteCanonicalStore(database).store_unresolved_price_capture(
+        run_id, request_id
+    )
     normalized = normalize_massive_price_bars(
         raw, run_id, request_id, bindings
     )

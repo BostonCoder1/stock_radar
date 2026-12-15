@@ -1,0 +1,5 @@
+\documentclass[tikz,border=8pt]{standalone}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\begin{tikzpicture}[node distance=9mm,b/.style={draw,rounded corners,fill=green!5,align=center,text width=31mm,minimum height=14mm,font=\small},a/.style={-{Stealth},thick}]
+\node[b](s){Specialist evidence\\Deterministic Risk};\node[b,right=of s](d){Permitted proposal\\Scoped model claims};\node[b,right=of d](c){E4 Critic\\E3 bypasses review};\node[b,right=of c](g){Revalidate and freeze\\Independent evaluation};
+\draw[a](s)--(d);\draw[a](d)--(c);\draw[a](c)--(g);\draw[a](c.south)--++(0,-10mm)-|node[pos=.3,below,font=\small]{Grounded challenge: at most one revision}(d.south);
+\end{tikzpicture}\end{document}

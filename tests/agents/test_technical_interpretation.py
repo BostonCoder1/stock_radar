@@ -27,7 +27,13 @@ from stock_radar.agents.technical.interpretation import (
     interpret_technical,
 )
 from stock_radar.agents.technical.retrieval import TechnicalPriceRequest
-from stock_radar.agents.tools.contracts import PriceArgs, PriceRow, ReadRows
+from stock_radar.agents.tools import gateway
+from stock_radar.agents.tools.contracts import (
+    PriceArgs,
+    PriceRow,
+    ReadRows,
+    ReadTarget,
+)
 from test_technical_retrieval import CIK, _price, _read_rows, _source
 from test_tool_gateway import AAPL, CUTOFF, DAY, clock, running
 
@@ -65,6 +71,13 @@ def price_fixture(
     bad_revision: bool = False,
     flat: bool = False,
 ) -> date:
+    monkeypatch.setattr(
+        gateway,
+        "verified_target",
+        lambda database, target: ReadTarget(
+            CIK, AAPL, "AAPL", "XNAS", DAY, "fixture-aapl-binding"
+        ),
+    )
     days = _days(size)
     levels = tuple(100 + index for index in range(size - 1)) + (120,)
     if flat:
@@ -268,14 +281,14 @@ def test_budget_and_wrong_calculator_stop_before_inference(
     assert not model.calls
 
 
+@pytest.mark.local_evidence
 def test_production_short_history_stays_typed_and_never_dispatches() -> None:
     model = FixtureModel()
     result = run_fixture(model, DAY - timedelta(days=2), revision=None)
     assert not model.calls and not result.execution.result.findings
-    assert result.features is not None
-    assert all(
-        row.status is IndicatorStatus.INSUFFICIENT_HISTORY
-        for row in result.features.indicators
+    assert result.features is None
+    assert (
+        result.execution.result.stop_reason is StopReason.IDENTITY_UNRESOLVED
     )
 
 

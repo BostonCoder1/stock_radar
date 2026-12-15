@@ -1,0 +1,858 @@
+{
+  "policy": "evidence-balanced-research-v1",
+  "scenarios": [
+    {
+      "scenario": "strong_both",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "BUY",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "strong_both",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "BUY",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "strong_fundamentals_weak_momentum",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "strong_fundamentals_weak_momentum",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "weak_fundamentals_strong_momentum",
+      "arm": "E3",
+      "evidence": {
+        "eps": "-0.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "weak_fundamentals_strong_momentum",
+      "arm": "E4",
+      "evidence": {
+        "eps": "-0.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "weak_both",
+      "arm": "E3",
+      "evidence": {
+        "eps": "-0.25",
+        "momentum_direction": -1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "AVOID",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "weak_both",
+      "arm": "E4",
+      "evidence": {
+        "eps": "-0.25",
+        "momentum_direction": -1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "AVOID",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "existing_deteriorating",
+      "arm": "E3",
+      "evidence": {
+        "eps": "-0.25",
+        "momentum_direction": -1,
+        "position_order": "SELL",
+        "quantity": "-20",
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "SELL",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "existing_deteriorating",
+      "arm": "E4",
+      "evidence": {
+        "eps": "-0.25",
+        "momentum_direction": -1,
+        "position_order": "SELL",
+        "quantity": "-20",
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "SELL",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "existing_mixed",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": "HOLD",
+        "quantity": "0",
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "existing_mixed",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": "HOLD",
+        "quantity": "0",
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "existing_partial_deterioration",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": "TRIM",
+        "quantity": "-7",
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "TRIM",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "existing_partial_deterioration",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": "TRIM",
+        "quantity": "-7",
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "TRIM",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "missing_optional_sector",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "BUY",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "missing_optional_sector",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "BUY",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "accept",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "missing_technical",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, technical_unavailable, evidence_unavailable.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, technical_unavailable, evidence_unavailable.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "missing_technical",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, technical_unavailable, evidence_unavailable.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, technical_unavailable, evidence_unavailable.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "risk_veto",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by risk_veto, sector_macro_unavailable, gate_veto, max_age=missing_limit, min_coverage=missing_limit, min_liquidity=missing_limit, min_price=missing_limit, sector_concentration=missing_limit, single_position=missing_limit, gross_exposure violated at 0.4, policy limit 0, net_exposure violated at 0.2, policy limit 0.",
+        "risk": "veto",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "risk_veto",
+        "risk_violations": 2,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by risk_veto, sector_macro_unavailable, gate_veto, max_age=missing_limit, min_coverage=missing_limit, min_liquidity=missing_limit, min_price=missing_limit, sector_concentration=missing_limit, single_position=missing_limit, gross_exposure violated at 0.4, policy limit 0, net_exposure violated at 0.2, policy limit 0.",
+        "risk": "veto",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "risk_veto",
+        "risk_violations": 2,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "risk_veto",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": 1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by risk_veto, sector_macro_unavailable, gate_veto, max_age=missing_limit, min_coverage=missing_limit, min_liquidity=missing_limit, min_price=missing_limit, sector_concentration=missing_limit, single_position=missing_limit, gross_exposure violated at 0.4, policy limit 0, net_exposure violated at 0.2, policy limit 0.",
+        "risk": "veto",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "risk_veto",
+        "risk_violations": 2,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by risk_veto, sector_macro_unavailable, gate_veto, max_age=missing_limit, min_coverage=missing_limit, min_liquidity=missing_limit, min_price=missing_limit, sector_concentration=missing_limit, single_position=missing_limit, gross_exposure violated at 0.4, policy limit 0, net_exposure violated at 0.2, policy limit 0.",
+        "risk": "veto",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "risk_veto",
+        "risk_violations": 2,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "critic_challenge",
+      "arm": "E3",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Material or unclassified missing evidence prevents a supported permitted action.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The supplied specialist observations support this permitted action with disclosed limitations.",
+        "risk": "pass",
+        "critic": "not_in_arm",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      }
+    },
+    {
+      "scenario": "critic_challenge",
+      "arm": "E4",
+      "evidence": {
+        "eps": "2.25",
+        "momentum_direction": -1,
+        "position_order": null,
+        "quantity": null,
+        "origin": "synthetic_fixture"
+      },
+      "original": {
+        "action": "ABSTAIN",
+        "reason": "Abstain because the Decision is blocked by sector_macro_unavailable, retrieval_only.",
+        "risk": "pass",
+        "critic": "abstain",
+        "critic_executed": false,
+        "reproducible": true,
+        "issue": "insufficient_evidence",
+        "risk_violations": 0,
+        "gate": "abstain",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 0
+      },
+      "evidence-balanced-research-v1": {
+        "action": "HOLD",
+        "reason": "The verified position is retained while the cited technical dissent prevents adding exposure.",
+        "risk": "pass",
+        "critic": "challenge",
+        "critic_executed": true,
+        "reproducible": true,
+        "issue": null,
+        "risk_violations": 0,
+        "gate": "pass",
+        "model_behavior": "controlled-scripted-interpreter",
+        "critic_revision_count": 1
+      }
+    }
+  ],
+  "metrics": {
+    "original": {
+      "attempted": 22,
+      "completed": 22,
+      "abstentions": 22,
+      "actionable": 0,
+      "detected_risk_violations": 4,
+      "risk_violations": 0,
+      "unsupported_recommendations": 0,
+      "critic_executions": 0,
+      "critic_revisions": 0,
+      "consistent_repeats": 22,
+      "action_coverage": 0.0,
+      "abstention_rate": 1.0,
+      "consistency_rate": 1.0
+    },
+    "evidence-balanced-research-v1": {
+      "attempted": 22,
+      "completed": 22,
+      "abstentions": 4,
+      "actionable": 18,
+      "detected_risk_violations": 4,
+      "risk_violations": 0,
+      "unsupported_recommendations": 0,
+      "critic_executions": 9,
+      "critic_revisions": 1,
+      "consistent_repeats": 22,
+      "action_coverage": 0.8181818181818182,
+      "abstention_rate": 0.18181818181818182,
+      "consistency_rate": 1.0
+    }
+  },
+  "limitations": [
+    "Scripted evidence interpreter; not a live OpenAI comparison.",
+    "Original and updated E3/E4 use identical underlying specialist inputs; policy and run-scoped identifiers differ.",
+    "Portfolio order intent and quantity are supplied inputs and prevalidated by Risk, not selected by a portfolio optimizer.",
+    "Unsupported recommendation counts measure citation/action/gate validity, not an independent semantic truth benchmark.",
+    "No investment-performance superiority is inferred."
+  ]
+}

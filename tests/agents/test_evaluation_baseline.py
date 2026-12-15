@@ -3,6 +3,7 @@
 from dataclasses import asdict, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, localcontext
+from hashlib import sha256
 import socket
 
 import pytest
@@ -70,6 +71,8 @@ from stock_radar.agents.harness.contracts import (
     Role,
 )
 from stock_radar.agents.harness.evidence import Action, EvidenceRef, PitStatus
+from stock_radar.agents.tools import gateway
+from stock_radar.agents.tools.contracts import ReadTarget
 from stock_radar.agents.harness.state import (
     EventKind,
     Phase,
@@ -94,7 +97,7 @@ from stock_radar.agents.tools.contracts import ToolId, fingerprint
 from test_decision_synthesis import _offline
 from test_risk_evaluation import _fixture, _tight_exposure_policy
 from test_sector_context_analysis import _pair
-from test_tool_gateway import CUTOFF, DAY
+from test_tool_gateway import AAPL, CUTOFF, DAY
 
 
 def _session(day: int) -> TradingSession:
@@ -128,6 +131,7 @@ def _arms() -> tuple[ArmProtocol, ...]:
 def _fixture_inputs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[ExperimentManifest, BaselineInputs]:
+    _bind_synthetic_identity(monkeypatch)
     state, risk, _, snapshots = _fixture()
     target, _ = _pair(monkeypatch, historical=True)
     features = calculate_features((target.bundle,), (IndicatorId.RETURN5,))
@@ -143,6 +147,19 @@ def _fixture_inputs(
         _CALENDAR,
     )
     return _experiment(case, risk), inputs
+
+
+def _bind_synthetic_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    ticker, security_id, issuer_cik = "AAPL", AAPL, "0000320193"
+    binding_id = "evidence-v2." + sha256(ticker.encode()).hexdigest()
+    target_date = DAY
+    monkeypatch.setattr(
+        gateway,
+        "verified_target",
+        lambda database, target: ReadTarget(
+            issuer_cik, security_id, ticker, "XNAS", target_date, binding_id
+        ),
+    )
 
 
 def _experiment(case: EvaluationCase, risk: RiskPolicy) -> ExperimentManifest:

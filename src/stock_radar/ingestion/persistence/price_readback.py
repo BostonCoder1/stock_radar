@@ -386,6 +386,7 @@ def _canonical_batches() -> dict[tuple[str, str], CommittedRawBatch]:
 
 _STOCK_QUERY = (
     "SELECT * FROM stock_prices WHERE ticker = ? AND session_date BETWEEN ? AND ?"
+    " AND observation_id IS NOT NULL"
     " AND (? IS NULL OR security_id = ?) AND (? IS NULL OR revision_id = ?)"
     " ORDER BY session_date, observation_id"
 )

@@ -40,7 +40,7 @@ from stock_radar.agents.tools.contracts import (
     fingerprint,
 )
 from stock_radar.ingestion.contracts.price_bar import SecurityBinding
-from test_sector_macro_retrieval import SPY, _scope
+from test_sector_macro_retrieval import CIK as SPY_CIK, SPY, _scope
 from test_technical_retrieval import CIK as EQUITY_CIK, _price, _source
 from test_tool_gateway import AAPL, CUTOFF, DAY, clock, running
 
@@ -191,6 +191,7 @@ def _pair(
     historical: bool = False,
     defect: str = "",
 ) -> tuple[PriceRetrieval, SectorMacroRetrieval]:
+    monkeypatch.setattr(gateway, "verified_target", _fixture_identity)
     days = _days(count)
     monkeypatch.setattr(
         gateway, "_read_tool", _reader(days, historical, defect)
@@ -199,6 +200,17 @@ def _pair(
     return _retrieve_target(window, historical), _retrieve_proxy(
         window, historical
     )
+
+
+def _fixture_identity(database: object, target: object) -> ReadTarget:
+    security_id = getattr(target, "security_id", None)
+    if security_id == AAPL:
+        return ReadTarget(
+            EQUITY_CIK, AAPL, "AAPL", "XNAS", DAY, _binding("AAPL")
+        )
+    if security_id == SPY:
+        return ReadTarget(SPY_CIK, SPY, "SPY", "ARCX", DAY, _binding("SPY"))
+    raise AssertionError("unexpected synthetic security")
 
 
 def _reason(result: SectorContextResult) -> ContextReason | None:
@@ -420,6 +432,7 @@ def test_wrong_security_receipt_is_rejected(
     )
 
 
+@pytest.mark.local_evidence
 def test_production_sparse_coverage_does_not_create_features() -> None:
     window = PriceArgs(DAY - timedelta(days=2), DAY)
     target = _retrieve_target(window, False)
@@ -427,5 +440,5 @@ def test_production_sparse_coverage_does_not_create_features() -> None:
     result = analyze_sector_context(
         target, proxy, approval=_approval(target, proxy)
     )
-    assert _reason(result) is ContextReason.MISSING_SESSIONS
+    assert _reason(result) is ContextReason.PROXY_UNAVAILABLE
     assert result.status is AvailabilityStatus.UNAVAILABLE

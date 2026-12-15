@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 from datetime import timedelta
 from decimal import Decimal
 from functools import partial
+from hashlib import sha256
 import json
 import socket
 
@@ -37,6 +38,7 @@ from stock_radar.agents.harness.contracts import (
 )
 from stock_radar.agents.harness.bundles import MemoryLimits
 from stock_radar.agents.harness.evidence import FindingStatus
+from stock_radar.agents.harness.evidence import TargetVerification
 from stock_radar.agents.harness.memory import WithinRunMemory
 from stock_radar.agents.harness.model import ModelConfig, ModelRequest
 from stock_radar.agents.harness.orchestration import (
@@ -83,6 +85,7 @@ from test_fundamental_retrieval import _eps_base
 from test_risk_evaluation import CIK, _cert, _fixture, _tight_exposure_policy
 from test_sector_context_analysis import _days, _pair, _reader
 from test_sector_macro_interpretation import run_fixture as sector_fixture
+from test_sector_macro_retrieval import SPY
 from test_technical_retrieval import _source
 from test_tool_gateway import AAPL, CUTOFF, DAY, clock, running
 
@@ -95,6 +98,27 @@ class _Model:
 
 def _offline(*args: object, **kwargs: object) -> None:
     pytest.fail("network connection attempted")
+
+
+def _fixture_read_target(
+    database: object, target: TargetVerification
+) -> ReadTarget:
+    """Keep specialist tests independent of local identity archives."""
+    assert target.identity_date == DAY
+    identifiers = {
+        AAPL: ("AAPL", "XNAS", CIK),
+        SPY: ("SPY", "ARCX", "0000884394"),
+    }
+    ticker, exchange, issuer_cik = identifiers[target.security_id]
+    assert target.issuer_cik == issuer_cik
+    binding_id = "evidence-v2." + sha256(ticker.encode("ascii")).hexdigest()
+    return ReadTarget(
+        issuer_cik, target.security_id, ticker, exchange, DAY, binding_id
+    )
+
+
+def _use_fixture_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gateway, "verified_target", _fixture_read_target)
 
 
 def _manifest(
@@ -165,6 +189,7 @@ def _financial_rows(availability: str, *args: object) -> ReadRows:
 def _fundamental(
     monkeypatch: pytest.MonkeyPatch, state: RunState, availability: str
 ) -> SpecialistHandoff:
+    _use_fixture_identity(monkeypatch)
     monkeypatch.setattr(
         gateway, "_read_tool", partial(_financial_rows, availability)
     )
@@ -187,6 +212,7 @@ def _fundamental(
 def _technical(
     monkeypatch: pytest.MonkeyPatch, state: RunState
 ) -> SpecialistHandoff:
+    _use_fixture_identity(monkeypatch)
     days = _days(6)
     monkeypatch.setattr(
         gateway,
@@ -271,6 +297,7 @@ def _risk(
     *,
     competing: bool = False
 ) -> SpecialistHandoff:
+    _use_fixture_identity(monkeypatch)
     manifest = _manifest(state, Role.RISK, "5b-v1", "none")
     tool = _risk_tool(monkeypatch, state, competing)
     received: list[RiskFinding] = []

@@ -203,7 +203,7 @@ def _portfolio_execution(
         scenario.name,
         request,
         scenario.manifest,
-        _portfolio_status(reports),
+        _portfolio_status(reports, completed),
         tuple(row for batch in completed for row in batch.results),
         (),
         None,
@@ -211,8 +211,27 @@ def _portfolio_execution(
     )
 
 
-def _portfolio_status(reports: tuple[PortfolioReplay, ...]) -> ExecutionStatus:
-    """A replay with valid abstain transitions is still fully evaluated."""
+def _portfolio_status(
+    reports: tuple[PortfolioReplay, ...], completed: tuple["_Arm", ...] = ()
+) -> ExecutionStatus:
+    """Replay completion does not erase an upstream Decision execution error."""
+    for batch in completed:
+        for result in batch.results:
+            if isinstance(result, CriticArmResult):
+                if result.revision.status.value in {"rejected", "failed"}:
+                    return ExecutionStatus.INCOMPLETE
+                if (
+                    result.revision.attempt is not None
+                    and result.revision.attempt.finding.status.value == "error"
+                ):
+                    return ExecutionStatus.INCOMPLETE
+                finding = result.revision.request.original.finding
+            elif isinstance(result, MultiAgentResult):
+                finding = result.interpretation.finding
+            else:
+                continue
+            if finding.status.value == "error":
+                return ExecutionStatus.INCOMPLETE
     return ExecutionStatus.COMPLETE
 
 

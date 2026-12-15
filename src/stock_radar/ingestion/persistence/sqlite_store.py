@@ -52,6 +52,7 @@ from stock_radar.ingestion.persistence.financial_identity import (
     refresh_sec_identities,
 )
 from stock_radar.ingestion.persistence.price_relational import (
+    recover_raw_batch,
     synchronize_stock_prices,
 )
 from stock_radar.ingestion.persistence.sec_relational import (
@@ -165,6 +166,15 @@ class SqliteCanonicalStore:
             connection.close()
             raise
         return connection
+
+    def store_unresolved_price_capture(
+        self, run_id: str, request_id: str
+    ) -> int:
+        """Store a complete raw price batch before identity-based admission."""
+        batch = self._raw.load_complete_batch(run_id, request_id)
+        with closing(self._connect()) as connection, connection:
+            connection.execute("BEGIN IMMEDIATE")
+            return recover_raw_batch(connection, batch)
 
     def commit(
         self, write_id: str, decisions: tuple[PublicationPitDecision, ...]

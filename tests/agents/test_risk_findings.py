@@ -37,15 +37,16 @@ from stock_radar.agents.risk.findings import (
     validate_risk_finding,
 )
 from test_risk_evaluation import (
+    CIK,
     _cert,
     _fixture,
     _register,
     _tight_exposure_policy,
 )
 from stock_radar.agents.tools import gateway
-from stock_radar.agents.tools.contracts import PriceArgs, ToolId
+from stock_radar.agents.tools.contracts import PriceArgs, ReadTarget, ToolId
 from test_sector_context_analysis import _days, _reader
-from test_tool_gateway import CUTOFF, DAY, clock
+from test_tool_gateway import AAPL, CUTOFF, DAY, clock
 
 
 def _case(
@@ -269,6 +270,13 @@ def test_compiled_graph_keeps_certified_veto_and_enforces_budget(
 ) -> None:
     state, request = _case()
     assert state.target is not None
+    monkeypatch.setattr(
+        gateway,
+        "verified_target",
+        lambda database, target: ReadTarget(
+            CIK, AAPL, "AAPL", "XNAS", DAY, "fixture-aapl-binding"
+        ),
+    )
     manifest = replace(
         state.manifest, policy=replace(state.policy, max_steps=max_steps)
     )

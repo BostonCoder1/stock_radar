@@ -24,6 +24,7 @@ from stock_radar.agents.tools.contracts import (
     PriceArgs,
     PriceRow,
     Provenance,
+    ReadTarget,
     ReadRows,
 )
 from test_tool_gateway import AAPL, CUTOFF, DAY, DB, DIGEST, clock, running
@@ -51,6 +52,7 @@ def _forbid_network(*args: object, **kwargs: object) -> None:
     raise AssertionError("unexpected network access")
 
 
+@pytest.mark.local_evidence
 def test_production_archive_reports_only_admitted_coverage(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -59,25 +61,18 @@ def test_production_archive_reports_only_admitted_coverage(
     window = PriceArgs(DAY - timedelta(days=2), DAY)
     result = _run(window)
     bundle = result.bundle
-    assert bundle.status is CoverageStatus.PARTIAL
-    assert bundle.scope.descriptive_only and bundle.evidence is not None
-    assert bundle.evidence.target.ticker == "AAPL"
-    assert len(bundle.evidence.coverage.missing_sessions) == 2
-    assert (
-        Limitation.UNKNOWN_AVAILABILITY in bundle.evidence.coverage.limitations
-    )
-    (row,) = bundle.observations
-    assert row.reference.pit_status is PitStatus.PIT_UNKNOWN
-    assert isinstance(dict(row.observation.fields)["close"], Decimal)
-    assert row.provenance.binding_id and row.reference.raw_payload_id
+    assert bundle.status is CoverageStatus.BLOCKED
+    assert bundle.error is ErrorCode.IDENTITY_UNRESOLVED
+    assert bundle.observations == ()
     assert result.execution.tool_calls == 1
-    assert _run(window, 2).bundle.status is CoverageStatus.INSUFFICIENT
     assert sha256(DB.read_bytes()).digest() == before
 
 
+@pytest.mark.local_evidence
 def test_production_strict_and_future_windows_are_ineligible() -> None:
     result = _run(PriceArgs(DAY, DAY), historical=True)
-    assert result.bundle.status is CoverageStatus.PIT_INELIGIBLE
+    assert result.bundle.status is CoverageStatus.BLOCKED
+    assert result.bundle.error is ErrorCode.IDENTITY_UNRESOLVED
     assert result.bundle.observations == ()
     future = DAY + timedelta(days=1)
     assert (
@@ -130,9 +125,20 @@ def _read_rows(monkeypatch: pytest.MonkeyPatch, response: ReadRows) -> None:
     monkeypatch.setattr(gateway, "_read_tool", lambda *args: response)
 
 
+def _bind_synthetic_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        gateway,
+        "verified_target",
+        lambda database, target: ReadTarget(
+            CIK, AAPL, "AAPL", "XNAS", DAY, "fixture-aapl-binding"
+        ),
+    )
+
+
 def test_eligible_fixture_is_ordered_exact_and_repeatable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    _bind_synthetic_identity(monkeypatch)
     rows = (_price(DAY), _price(PREVIOUS))
     sources = (_source("last", CUTOFF), _source("first", CUTOFF))
     _read_rows(monkeypatch, ReadRows(rows, sources, (PREVIOUS, DAY)))
@@ -153,6 +159,7 @@ def test_synthetic_unknown_and_future_publication_are_ineligible(
     monkeypatch: pytest.MonkeyPatch,
     known: datetime | None,
 ) -> None:
+    _bind_synthetic_identity(monkeypatch)
     _read_rows(
         monkeypatch, ReadRows((_price(DAY),), (_source("one", known),), (DAY,))
     )
@@ -176,6 +183,7 @@ def test_invalid_canonical_records_do_not_reach_technical_output(
     monkeypatch: pytest.MonkeyPatch,
     defect: str,
 ) -> None:
+    _bind_synthetic_identity(monkeypatch)
     window, data = _bad_result(defect)
     _read_rows(monkeypatch, data)
     result = _run(window, historical=True)

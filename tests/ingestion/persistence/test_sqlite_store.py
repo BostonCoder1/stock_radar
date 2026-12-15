@@ -138,6 +138,41 @@ def test_additive_schema_keeps_existing_raw_evidence(
     )
 
 
+def test_complete_raw_price_is_stored_without_identity_or_pit_promotion(
+    path: Path, price: PublicationPitDecision
+) -> None:
+    reference = price.revision.lineage
+    bar = price.quality.candidate
+    store = SqliteCanonicalStore(path)
+    assert (
+        store.store_unresolved_price_capture(
+            bar.lineage.run_id, bar.lineage.request_id
+        )
+        == 0
+    )
+    with closing(sqlite3.connect(path)) as connection:
+        row = connection.execute(
+            "SELECT ticker,session_date,security_id,identity_status,currency,"
+            "raw_payload_id,source_timestamp_ms,source_revision_fingerprint,"
+            "record_index,retrieved_at,pit_status,available_at,vwap,transaction_count "
+            "FROM stock_prices WHERE ticker=? AND session_date=?",
+            (bar.source_symbol, bar.trading_date.isoformat()),
+        ).fetchone()
+    assert row[:4] == (
+        bar.source_symbol,
+        bar.trading_date.isoformat(),
+        None,
+        "unresolved",
+    )
+    assert row[4] is None
+    assert row[5] == reference.raw_payload_id
+    assert row[6] == bar.source_timestamp_ms
+    assert len(row[7]) == 64
+    assert row[8] == reference.record_index
+    assert row[9] == bar.lineage.ingested_at.isoformat()
+    assert row[10:] == ("pit_unknown", None, None, None)
+
+
 def test_price_write_preserves_exact_fields_and_replay(
     path: Path, price: PublicationPitDecision
 ) -> None:
@@ -580,7 +615,7 @@ def test_stock_price_projection_and_version_two_backfill(
     assert store.commit("price-projection", (price,)) == receipt
     with closing(sqlite3.connect(path)) as db, db:
         assert _assert_price_projection(db, price) == projected
-        assert db.execute("PRAGMA user_version").fetchone() == (3,)
+        assert db.execute("PRAGMA user_version").fetchone() == (4,)
         assert db.execute(
             "SELECT type,count(*) FROM sqlite_master WHERE type IN ('table','view') GROUP BY type"
         ).fetchall() == [("table", 10)]
@@ -619,17 +654,20 @@ def test_stock_projection_failure_rolls_back_canonical_write(
 ) -> None:
     store = SqliteCanonicalStore(path)
     with closing(sqlite3.connect(path)) as db, db:
+        operation = "UPDATE" if target == "stock_prices" else "INSERT"
         db.execute(
-            f"CREATE TRIGGER fail_prices BEFORE INSERT ON {target} "
+            f"CREATE TRIGGER fail_prices BEFORE {operation} ON {target} "
             "BEGIN SELECT raise(ABORT, 'fixture failure'); END"
         )
     with pytest.raises(CanonicalStorageError):
         store.commit("stock-rollback", (price,))
     assert _counts(path) == (0, 0, 0, 0)
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("SELECT count(*) FROM stock_prices").fetchone() == (
-            0,
-        )
+        prices = db.execute(
+            "SELECT count(*),sum(observation_id IS NULL) FROM stock_prices"
+        ).fetchone()
+        assert prices[0] == 1
+        assert prices[1] == 1
         assert db.execute("SELECT count(*) FROM raw_payloads").fetchone() == (
             1,
         )

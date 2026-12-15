@@ -1,0 +1,16 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\begin{tikzpicture}[node distance=10mm and 12mm,b/.style={draw,rounded corners,fill=blue!5,align=center,text width=43mm,minimum height=13mm,font=\small},a/.style={-{Stealth},thick}]
+\node[b](ui){User / Next.js / CLI\\FastAPI controller};
+\node[b,right=of ui](fx){Controlled fixtures\\Explicit availability};
+\node[b,right=of fx](src){Massive / SEC EDGAR\\Raw capture, normalization};
+\node[b,below=of ui](graph){LangGraph harness\\State, routing, tool gateway};
+\node[b,below=of fx](agent){E3/E4 specialists\\Fundamental, Technical\\Risk; optional Sector};
+\node[b,below=of src](db){SQLite and security mapping\\Temporal research adapter\\Assumed PIT is not certified};
+\node[b,below=of graph](alt){E1 deterministic rules\\E2 Generalist\\Alternative experiment arms};
+\node[b,below=of agent](dec){Decision synthesis\\E4 eligible Critic\\One bounded revision};
+\node[b,below=of dec](gate){Evidence + Risk validation\\Final gate; freeze decision};
+\node[b,right=of gate](eval){Independent evaluator\\Outcomes accessible only\\after decision freezing};
+\draw[a](ui)--(graph);\draw[a](fx)--(agent);\draw[a](src)--(db);\draw[a](graph)--(agent);\draw[a](graph)--(alt);\draw[a](agent)--(dec);\draw[a](dec)--(gate);\draw[a](alt)|-(gate);\draw[a](gate)--(eval);
+\node[below=5mm of eval,font=\small,align=center]{Execution audit and measured results};
+\end{tikzpicture}\end{document}
