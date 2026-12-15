@@ -169,3 +169,12 @@ Rem-based labels, body copy, controls, statistics and headings share this scale;
 they retain consistent hierarchy instead of independent arbitrary pixel sizes.
 Historical chart tick labels use the same relative sizing. Browser zoom remains
 under user control, and layout reflows as its available viewport changes.
+
+
+## API connection
+
+The default browser endpoint is `/api/stock-radar/v1`. Next.js proxies it to `STOCK_RADAR_API_BASE_URL`, defaulting to `http://127.0.0.1:8000/v1`. For a deployed backend, set the server-only upstream URL to its HTTP(S) address including `/v1`. Keep `NEXT_PUBLIC_API_BASE_URL=/api/stock-radar/v1` for same-origin browser requests; do not put API keys in either URL. Restart Next.js after configuration changes. Existing custom direct public URLs remain supported but require appropriate backend CORS configuration.
+
+Start both services with `make dev` from the project root after setup. A proxy does not start the Python backend. In a clean installation, private-data pages report unavailable data while controlled workflows remain usable. The six bundled final audit files are unchanged copies of the public recorded evidence and are clearly identified in Experiments. To synchronize them after an authorized change to source evidence, run `node scripts/sync-recorded-audits.mjs` from this frontend directory; it never writes original evidence.
+
+The frozen descriptive fundamentals endpoint supports the verified AAPL path. Other companies' research-assumed facts are accessible through the Research page's explicit research-availability opt-in and cutoff selection. Missing canonical mappings must not be interpreted as zero financial values.

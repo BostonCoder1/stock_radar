@@ -8,6 +8,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { stockRadarApi } from '../src/services/stockRadarApi.ts';
 import { runView, object, rows } from '../src/lib/researchPresentation.ts';
+import { ResearchFinancialFacts } from '../src/components/research/ResearchFinancialFacts.tsx';
 import { RunResultPanel } from '../src/components/research/RunResultPanel.tsx';
 let child; let serial = 0; const pending = new Map(); const originalFetch = globalThis.fetch;
 function rpc(message) { return new Promise((resolve, reject) => { const id = ++serial; const timer = setTimeout(() => { pending.delete(id); reject(new Error('Backend verification bridge timed out')); }, 210000); pending.set(id, { resolve, reject, timer }); child.stdin.write(JSON.stringify({ ...message, id }) + '\n'); }); }
@@ -17,7 +18,7 @@ before(() => {
   child.on('error', (error) => { for (const item of pending.values()) { clearTimeout(item.timer); item.reject(error); } pending.clear(); });
   child.on('exit', () => { for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error('Backend bridge exited')); } pending.clear(); });
   createInterface({ input: child.stdout }).on('line', (line) => { let message; try { message = JSON.parse(line); } catch { return; } const item = pending.get(message.id); if (item) { clearTimeout(item.timer); pending.delete(message.id); item.resolve(message); } });
-  globalThis.fetch = async (url, options) => { const parsed = new URL(url); const response = await rpc({ method: options.method, path: parsed.pathname + parsed.search, ...(options.body ? { json: JSON.parse(options.body) } : {}) }); return new Response(JSON.stringify(response.body), { status: response.status }); };
+  globalThis.fetch = async (url, options) => { if (String(url).startsWith('/research-audits/')) { const { readFile } = await import('node:fs/promises'); return new Response(await readFile(path.resolve('public' + url), 'utf8'), { status: 200 }); } const parsed = new URL(url, 'http://localhost:3000'); const response = await rpc({ method: options.method, path: parsed.pathname.replace(/^\/api\/stock-radar/, '') + parsed.search, ...(options.body ? { json: JSON.parse(options.body) } : {}) }); return new Response(JSON.stringify(response.body), { status: response.status }); };
 });
 after(() => { globalThis.fetch = originalFetch; child.stdin.end(); child.kill(); });
 test('overview, quality and stock readers agree on actual persisted coverage', async () => { const health = await stockRadarApi.health(); assert.equal(health.status, 'ok'); assert.equal(health.database, 'read_only'); const stocks = await stockRadarApi.stocks(); const quality = await stockRadarApi.quality(); assert.equal(stocks.reduce((total, row) => total + row.price_rows, 0), quality.stored_price_count); assert.ok(stocks.some((row) => row.ticker === 'AAPL')); const prices = await stockRadarApi.prices('AAPL'); assert.equal(prices.records.length, stocks.find((row) => row.ticker === 'AAPL').price_rows); assert.ok(prices.records.every((row) => typeof row.close === 'number')); const technical = await stockRadarApi.technical('AAPL'); assert.ok(typeof technical.five_observation_return === 'number'); });
@@ -54,4 +55,15 @@ test('every stored ticker has consistent frontend price, technical and fundament
 for (const [ticker,reason] of [['AMZN','missing_eligible_fundamentals'],['SPY','benchmark_not_corporate_decision'],['XOM','no_eligible_historical_prices']]) test(`actual ${ticker} unavailable evidence remains a valid abstention`, async () => {
   const result = await stockRadarApi.historicalRun({ ticker, architecture:'E4', decision_timestamp:'2026-12-01T21:30:00Z', eligibility_policy:'research', mode:'scripted' });
   const view=runView(result,true); assert.equal(result.status,'complete'); assert.equal(view.action,'ABSTAIN'); assert.equal(result.decision.reason,reason); assert.equal(view.score.covered,false); assert.equal(view.score.net_return,null);
+});
+
+for (const ticker of ['AAPL','COST','MSFT']) test(`actual ${ticker} cutoff-selected financial values reach rendered table`, async () => {
+  const inputs = await stockRadarApi.historicalInputs(ticker,'2026-12-01T21:30:00Z',true);
+  assert.ok(inputs.financial_facts.length > 0);
+  const html = renderToStaticMarkup(React.createElement(ResearchFinancialFacts,{inputs}));
+  const fact = inputs.financial_facts[0];
+  assert.ok(html.includes(String(fact.value)));
+  assert.ok(html.includes(fact.concept));
+  assert.ok(html.includes(fact.period_end));
+  assert.ok(html.includes('not certified PIT evidence'));
 });

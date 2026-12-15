@@ -1,0 +1,164 @@
+[
+  {
+    "id": "recorded-openai-E1_baseline",
+    "source": "bundled_recorded_audit",
+    "status": "complete",
+    "scenario": "8c-single-case-v1-accept",
+    "arms": [
+      "E1"
+    ],
+    "actions": [
+      "BUY"
+    ],
+    "risks": [
+      "pass"
+    ],
+    "gates": [
+      "pass"
+    ],
+    "coverage": [
+      "1"
+    ],
+    "returns": [
+      "0.088"
+    ],
+    "critic_revisions": [
+      null
+    ]
+  },
+  {
+    "id": "recorded-openai-E2_generalist",
+    "source": "bundled_recorded_audit",
+    "status": "complete",
+    "scenario": "8c-single-case-v1-accept",
+    "arms": [
+      "E2"
+    ],
+    "actions": [
+      "BUY"
+    ],
+    "risks": [
+      "pass"
+    ],
+    "gates": [
+      "pass"
+    ],
+    "coverage": [
+      "1"
+    ],
+    "returns": [
+      "0.088"
+    ],
+    "critic_revisions": [
+      null
+    ]
+  },
+  {
+    "id": "recorded-openai-E3_multi_agent",
+    "source": "bundled_recorded_audit",
+    "status": "complete",
+    "scenario": "policy-synthetic-evidence-balanced-research-v1",
+    "arms": [
+      "E3"
+    ],
+    "actions": [
+      "HOLD"
+    ],
+    "risks": [
+      "pass"
+    ],
+    "gates": [
+      "pass"
+    ],
+    "coverage": [
+      "1"
+    ],
+    "returns": [
+      "0"
+    ],
+    "critic_revisions": [
+      null
+    ]
+  },
+  {
+    "id": "recorded-openai-E4_critic",
+    "source": "bundled_recorded_audit",
+    "status": "complete",
+    "scenario": "policy-synthetic-evidence-balanced-research-v1",
+    "arms": [
+      "E4"
+    ],
+    "actions": [
+      "HOLD"
+    ],
+    "risks": [
+      "pass"
+    ],
+    "gates": [
+      "pass"
+    ],
+    "coverage": [
+      "1"
+    ],
+    "returns": [
+      "0"
+    ],
+    "critic_revisions": [
+      0
+    ]
+  },
+  {
+    "id": "recorded-openai-E4_challenge",
+    "source": "bundled_recorded_audit",
+    "status": "complete",
+    "scenario": "policy-synthetic-evidence-balanced-research-v1",
+    "arms": [
+      "E4"
+    ],
+    "actions": [
+      "AVOID"
+    ],
+    "risks": [
+      "pass"
+    ],
+    "gates": [
+      "pass"
+    ],
+    "coverage": [
+      "1"
+    ],
+    "returns": [
+      "0"
+    ],
+    "critic_revisions": [
+      0
+    ]
+  },
+  {
+    "id": "recorded-openai-E4_portfolio_trim",
+    "source": "bundled_recorded_audit",
+    "status": "complete",
+    "scenario": "portfolio-fixture-evidence-balanced-research-v1",
+    "arms": [
+      "E4"
+    ],
+    "actions": [
+      "TRIM"
+    ],
+    "risks": [
+      "pass"
+    ],
+    "gates": [
+      "pass"
+    ],
+    "coverage": [
+      null
+    ],
+    "returns": [
+      "0.0868965517241379310344827586206896551724137931034"
+    ],
+    "critic_revisions": [
+      0
+    ]
+  }
+]

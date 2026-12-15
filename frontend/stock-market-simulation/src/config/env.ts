@@ -4,7 +4,7 @@
  */
 export const env = {
   useMockData: (process.env.NEXT_PUBLIC_USE_MOCK_DATA ?? 'false') !== 'false',
-  apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8000/v1',
+  apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api/stock-radar/v1',
   wsBaseUrl: process.env.NEXT_PUBLIC_WS_BASE_URL ?? 'ws://localhost:8000/v1/ws',
   /** Show the embedded TradingView real-market chart (third-party script from s3.tradingview.com). */
   tradingViewWidget: (process.env.NEXT_PUBLIC_TRADINGVIEW_WIDGET ?? 'true') !== 'false',

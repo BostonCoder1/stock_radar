@@ -37,6 +37,7 @@ export interface QualityReport {
 }
 export interface ExperimentRecord {
   id: string; status: string; scenario?: string;
+  source?: string;
   arms: Array<string | null>; actions: Array<string | null>;
   risks: Array<string | null>; gates: Array<string | null>;
   coverage: Array<string | null>; returns: Array<string | null>;
@@ -73,7 +74,7 @@ export async function request<T>(path: string, body?: unknown, options: RequestO
     const text = await response.text();
     let payload: unknown;
     try { payload = JSON.parse(text); }
-    catch { throw new Error(`The API returned a non-JSON response (${response.status}).`); }
+    catch { throw new Error(response.status >= 500 ? `Backend connection unavailable (HTTP ${response.status}). Check the Python server and STOCK_RADAR_API_BASE_URL.` : `The API returned a non-JSON response (${response.status}).`); }
     if (!response.ok) {
       const detail = payload && typeof payload === 'object' && 'detail' in payload ? payload.detail : undefined;
       const message = typeof detail === 'string' ? detail : Array.isArray(detail)
@@ -86,6 +87,7 @@ export async function request<T>(path: string, body?: unknown, options: RequestO
   } catch (error) {
     if (timedOut) throw new Error('The API request timed out. Backend execution status may be unknown. Do not assume the run failed or resubmit automatically.');
     if (controller.signal.aborted) throw new Error('Request cancelled.');
+    if (error instanceof TypeError) throw new Error('Backend connection unavailable. Start the Python backend and check the upstream API URL in Settings.');
     throw error instanceof Error ? error : new Error('The API is unavailable. Check the backend connection in Settings.');
   } finally {
     clearTimeout(timer); options.signal?.removeEventListener('abort', cancel);
@@ -112,11 +114,40 @@ export const stockRadarApi = {
   fundamentalsAsOf: (ticker: string, cutoff: string) => request<AsOfFundamentals>(`/stocks/${encodeURIComponent(ticker)}/fundamentals/as-of?decision_timestamp=${encodeURIComponent(cutoff)}`),
   technical: (ticker: string) => request<Record<string, unknown>>(`/stocks/${encodeURIComponent(ticker)}/technical`),
   quality: () => request<QualityReport>('/data-quality'),
-  experiments: () => collection<ExperimentRecord>('/experiments'),
-  experiment: (id: string) => request<Record<string, unknown>>(`/experiments/${encodeURIComponent(id)}`),
+  experiments: recordedExperiments,
+  experiment: (id: string) => id.startsWith('recorded-openai-') ? recordedArtifact(id) : request<Record<string, unknown>>(`/experiments/${encodeURIComponent(id)}`),
   history: () => collection<ResearchRun>('/history'),
   startRun: (run: RunRequest) => request<{ run_id: string; status: string }>('/research/runs', run),
   historicalInputs: (ticker: string, cutoff: string, allowAssumed: boolean, signal?: AbortSignal) => request<JsonObject>(`/research/history/${encodeURIComponent(ticker)}?decision_timestamp=${encodeURIComponent(cutoff)}&allow_assumed=${allowAssumed}`, undefined, { signal }),
   historicalRun: (body: HistoricalRunRequest) => request<JsonObject>('/research/historical-runs', body, { timeoutMs: 210000 }),
   run: (id: string) => request<ResearchRun>(`/research/runs/${encodeURIComponent(id)}`),
 };
+
+
+async function bundledJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`Recorded evidence unavailable (${response.status}).`);
+  return response.json() as Promise<T>;
+}
+
+async function recordedExperiments(): Promise<ExperimentRecord[]> {
+  let backend: ExperimentRecord[] = [];
+  let failure: unknown;
+  try { backend = await collection<ExperimentRecord>('/experiments'); } catch (error) { failure = error; }
+  try {
+    const bundled = await bundledJson<ExperimentRecord[]>('/research-audits/index.json');
+    if (!Array.isArray(bundled)) throw new Error('Recorded evidence index is invalid.');
+    return [...backend, ...bundled.filter((row) => !backend.some((item) => item.id === row.id))];
+  } catch (error) {
+    if (failure) throw failure;
+    if (backend.length) return backend;
+    throw error;
+  }
+}
+
+async function recordedArtifact(id: string): Promise<Record<string, unknown>> {
+  const allowed = ['E1_baseline', 'E2_generalist', 'E3_multi_agent', 'E4_critic', 'E4_challenge', 'E4_portfolio_trim'];
+  const stem = id.slice('recorded-openai-'.length);
+  if (!allowed.includes(stem)) throw new Error('Unknown recorded artifact.');
+  return bundledJson<Record<string, unknown>>(`/research-audits/${stem}.json`);
+}

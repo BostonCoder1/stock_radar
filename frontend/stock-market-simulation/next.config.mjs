@@ -2,6 +2,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const isDev = process.env.NODE_ENV !== 'production';
+const publicApi = process.env.NEXT_PUBLIC_API_BASE_URL;
+const upstream = new URL(process.env.STOCK_RADAR_API_BASE_URL ?? (publicApi?.startsWith('http') ? publicApi : 'http://127.0.0.1:8000/v1'));
+if (!['http:', 'https:'].includes(upstream.protocol) || upstream.username || upstream.password) throw new Error('Configure an HTTP(S) backend URL without embedded credentials.');
+if (upstream.pathname === '/') upstream.pathname = '/v1';
+const backendApi = upstream.toString().replace(/\/$/, '');
 
 /** Origin (scheme + host) of a URL, or null if it is not a valid absolute URL. */
 const originOf = (url) => {
@@ -13,7 +18,7 @@ const originOf = (url) => {
 };
 
 // The active research views always use the configured API, including its default origin.
-const backend = [originOf(process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8000/v1'), originOf(process.env.NEXT_PUBLIC_WS_BASE_URL ?? 'ws://localhost:8000/v1/ws')].filter(Boolean);
+const backend = [originOf(backendApi), originOf(process.env.NEXT_PUBLIC_WS_BASE_URL ?? 'ws://localhost:8000/v1/ws')].filter(Boolean);
 
 // TradingView's Advanced Chart widget: one script, then an iframe it opens.
 const tradingViewScript = 'https://s3.tradingview.com';
@@ -57,6 +62,9 @@ const nextConfig = {
   poweredByHeader: false,
   // Pin the project root (a stray lockfile in the home folder otherwise confuses Next's root detection).
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
+  async rewrites() {
+    return [{ source: '/api/stock-radar/v1/:path*', destination: `${backendApi}/:path*` }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

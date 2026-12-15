@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { ResearchFinancialFacts } from '@/components/research/ResearchFinancialFacts';
 import { HistoricalPriceChart } from '@/components/charts/HistoricalPriceChart';
 import { Card, Field, Input, Section, Select, StatCard, Tag, td, th } from '@/components/ui/primitives';
 import { LoadingNotice, ErrorNotice } from '@/components/research/AsyncNotice';
@@ -54,7 +55,7 @@ function ResearchWorkspace() {
     <Section title="Cutoff-selected historical research inputs" />
     <Card><label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={assumed} onChange={(e) => setAssumed(e.target.checked)} /><span>Opt into research-assumed historical identity and availability. These annotations are not strict PIT certification.</span></label><Field label="Decision cutoff (UTC)" htmlFor="research-cutoff" className="mt-4 max-w-sm"><Input id="research-cutoff" type="datetime-local" value={cutoff} onChange={(e) => setCutoff(e.target.value)} /></Field>
       <p className="text-base text-ink-muted">The chart above always shows the full returned descriptive series. Only the inputs below are selected at this cutoff.</p>
-      {assumed && (research.loading ? <LoadingNotice>Selecting eligible research inputs…</LoadingNotice> : research.error ? <ErrorNotice message={research.error} retry={research.reload} /> : research.data && <div className="mt-4"><Tag tone="warn">{text(research.data.mode, 'HISTORICAL_RESEARCH_ASSUMED_PIT')}</Tag><p className="mt-3 text-base">{text(object(research.data.technical).observations, '0')} eligible price observations · {rows(research.data.financial_facts).length} selected financial observations</p><p className="mt-2 text-base">5-observation return: {fraction(object(research.data.technical).five_observation_return)}</p><details className="mt-3"><summary className="min-h-11 cursor-pointer font-semibold">Inspect source-linked research inputs</summary><pre className="max-h-96 overflow-auto rounded-lg bg-gray-50 p-3 text-xs">{JSON.stringify(research.data, null, 2)}</pre></details></div>)}
+      {assumed && (research.loading ? <LoadingNotice>Selecting eligible research inputs…</LoadingNotice> : research.error ? <ErrorNotice message={research.error} retry={research.reload} /> : research.data && <div className="mt-4"><Tag tone="warn">{text(research.data.mode, 'HISTORICAL_RESEARCH_ASSUMED_PIT')}</Tag><p className="mt-3 text-base">{text(object(research.data.technical).observations, '0')} eligible price observations · {rows(research.data.financial_facts).length} selected financial observations</p><p className="mt-2 text-base">5-observation return: {fraction(object(research.data.technical).five_observation_return)}</p><ResearchFinancialFacts inputs={research.data} /><details className="mt-3"><summary className="min-h-11 cursor-pointer font-semibold">Inspect source-linked research inputs</summary><pre className="max-h-96 overflow-auto rounded-lg bg-gray-50 p-3 text-xs">{JSON.stringify(research.data, null, 2)}</pre></details></div>)}
     </Card>
   </>;
 }

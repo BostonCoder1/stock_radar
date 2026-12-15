@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./tests/register-typescript.mjs --test tests/frontend.test.mjs",
+    "test": "node --import ./tests/register-typescript.mjs --test tests/frontend.test.mjs tests/proxy.test.mjs",
     "test:integration": "node --import ./tests/register-typescript.mjs --test tests/backend.integration.mjs",
     "test:browser": "node tests/browser-audit.mjs",
     "test:build": "node --test tests/build-smoke.mjs"
