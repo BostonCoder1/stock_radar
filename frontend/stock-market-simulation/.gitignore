@@ -1,0 +1,20 @@
+node_modules
+.next
+out
+.env.local
+*.tsbuildinfo
+.env*.local
+npm-debug.log*
+.DS_Store
+
+.vercel
+
+# Local demo video (kept out of git and Vercel uploads)
+demo/
+
+# Local AI-assistant files (kept out of the repo)
+CLAUDE.md
+.claude/
+
+# Local frontend audit output, including browser screenshots
+/.audit-artifacts/

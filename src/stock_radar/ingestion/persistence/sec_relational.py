@@ -15,7 +15,7 @@ from stock_radar.ingestion.persistence.readback import (
     decode_assessment_row,
 )
 
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 4
 _FISCAL_SQL = Path(__file__).with_name("fiscal_projection.sql")
 _IDENTITY_COLUMNS = (
     "ticker TEXT",
@@ -114,6 +114,12 @@ def initialize_canonical_schema(
         ).fetchone()
         if stock != ("table",):
             raise sqlite3.IntegrityError("stock_prices table missing")
+        return
+    if version == 3 and kinds == {"table": 2}:
+        _check_integrity(connection)
+        initialize_stock_prices(connection)
+        _check_integrity(connection)
+        connection.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
         return
     if version in (0, 1):
         _migrate_sec_schema(connection, schema, version, kinds)

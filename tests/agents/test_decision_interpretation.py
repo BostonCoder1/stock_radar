@@ -19,6 +19,7 @@ from stock_radar.agents.decision.synthesis import (
     synthesize_decision_evidence,
 )
 from stock_radar.agents.decision.validation import (
+    LEGACY_PROMPT_ID,
     PROMPT_ID,
     DecisionScope,
     DecisionValidationStatus,
@@ -27,6 +28,7 @@ from stock_radar.agents.decision.validation import (
     validate_decision,
 )
 from stock_radar.agents.harness.evidence import Action, PitStatus
+from stock_radar.agents.harness.contracts import Experiment, ResearchRunRequest
 from stock_radar.agents.harness.model import (
     InferenceError,
     ModelCallDiagnostic,
@@ -183,18 +185,26 @@ def _execute(
     cancelled: Callable[[], bool] = lambda: False,
 ) -> DecisionInterpretation:
     assert state.target is not None
+    request = state.manifest.request
+    prompt_id = (
+        LEGACY_PROMPT_ID
+        if isinstance(request, ResearchRunRequest)
+        and request.experiment_id is Experiment.E4
+        else PROMPT_ID
+    )
     manifest = replace(
         state.manifest,
-        prompt_id=PROMPT_ID,
+        prompt_id=prompt_id,
         model_id=_CONFIG.model,
         seed=_CONFIG.seed,
         policy=replace(state.policy, max_tokens=tokens),
     )
+    config = replace(_CONFIG, prompt_id=prompt_id)
     return interpret_decision(
         manifest,
         state.target,
         evidence,
-        _CONFIG,
+        config,
         model,
         clock=tick,
         cancelled=cancelled,
@@ -301,12 +311,12 @@ def _run_diagnostic_failure(
     evidence = _required(monkeypatch, state)
     assert state.target is not None
     manifest = replace(
-        state.manifest, prompt_id=PROMPT_ID, model_id="gpt-6-luna"
+        state.manifest, prompt_id=LEGACY_PROMPT_ID, model_id="gpt-6-luna"
     )
     manifest = replace(
         manifest, seed=1, policy=replace(state.policy, max_tokens=16000)
     )
-    config = ModelConfig("gpt-6-luna", PROMPT_ID, 1, 10, 512)
+    config = ModelConfig("gpt-6-luna", LEGACY_PROMPT_ID, 1, 10, 512)
     return interpret_decision(
         manifest, state.target, evidence, config, _DiagnosticFailureModel()
     )
@@ -323,10 +333,13 @@ def _assert_actionable(result: DecisionInterpretation) -> None:
     assert run.proposal == result.finding.proposal and run.proposal is not None
     assert run.proposal.action is Action.BUY and run.proposal.dissent
     assert run.proposal.missing_evidence == ("sector_macro_unavailable",)
-    assert (
-        result.finding.model_reason
-        == result.finding.explanation.primary_reason
-    )
+    if run.manifest.prompt_id == LEGACY_PROMPT_ID:
+        assert result.finding.model_reason is None
+    else:
+        assert (
+            result.finding.model_reason
+            == result.finding.explanation.primary_reason
+        )
     assert result.finding.claims[0].text
     assert run.trace[-1].kind is EventKind.GATE_PASS
     assert len(run.references) == 3
@@ -491,7 +504,11 @@ def test_conflicting_specialist_statement_cannot_be_cited_as_support(
     context = build_context(state, ready)
     fundamental, *others = context.options
     option = replace(fundamental, warnings=("conflicting_directions",))
-    context = replace(context, options=(option, *others))
+    context = replace(
+        context,
+        scope=replace(context.scope, prompt=LEGACY_PROMPT_ID),
+        options=(option, *others),
+    )
     raw = _reply(json.loads(json.dumps(_payload(context))), "")
     with pytest.raises(InferenceError) as caught:
         validate_decision(json.dumps(raw), context, ready.digest, "unused")

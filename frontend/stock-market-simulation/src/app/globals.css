@@ -1,0 +1,292 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Theme tokens as "R G B" triplets (used via rgb(var(--x) / alpha) in tailwind.config.ts).
+ * Editorial finance: warm paper canvas (never pure white), ink text, hairline borders, no shadows.
+ * `brand` = ink for main actions; deep money green for Buy and gains, brick red for losses, blue only for links.
+ * slate-100 / slate-300 stay light in both themes (only used on always-dark surfaces).
+ */
+:root {
+  color-scheme: light;
+  --canvas: 244 242 236;
+  --surface: 251 250 247;
+  --ink: 20 20 19;
+  --ink-muted: 95 94 88;
+  --ink-dim: 140 138 130;
+  --line: 226 223 214;
+  --line-strong: 207 203 192;
+  --navy: 20 20 19;
+  --navy-soft: 38 38 35;
+  --footer: 236 233 225;
+  --brand: 20 20 19;
+  --brand-hover: 52 52 48;
+  --brand-fg: 251 250 247;
+  --brand-soft: 233 230 222;
+  --gray-50: 238 235 228;
+  --gray-100: 231 228 220;
+  --gray-200: 218 214 204;
+  --gray-300: 196 191 179;
+  --gray-900: 20 20 19;
+  --slate-100: 241 245 249;
+  --slate-300: 203 213 225;
+  --slate-700: 52 52 48;
+  --blue-50: 232 237 248;
+  --blue-100: 214 224 244;
+  --blue-200: 184 200 236;
+  --blue-300: 150 175 230;
+  --blue-500: 47 85 182;
+  --blue-600: 47 85 182;
+  --blue-700: 38 69 150;
+  --blue-800: 29 54 120;
+  --emerald-50: 230 240 233;
+  --emerald-100: 208 228 215;
+  --emerald-200: 166 203 179;
+  --emerald-300: 110 200 150;
+  --emerald-400: 72 176 122;
+  --emerald-500: 31 122 79;
+  --emerald-600: 31 122 79;
+  --emerald-700: 22 96 61;
+  --emerald-800: 16 74 47;
+  --rose-50: 248 233 229;
+  --rose-100: 241 214 207;
+  --rose-200: 228 180 168;
+  --rose-300: 236 150 130;
+  --rose-400: 214 110 88;
+  --rose-500: 180 65 47;
+  --rose-600: 180 65 47;
+  --rose-700: 146 50 35;
+  --amber-50: 248 240 222;
+  --amber-200: 230 210 160;
+  --amber-300: 220 180 100;
+  --amber-500: 176 120 30;
+  --amber-700: 128 84 14;
+  --sky-50: 232 240 245;
+  --sky-300: 140 190 215;
+  --sky-700: 30 95 130;
+  --violet-500: 124 58 237;
+  --shadow-rgb: 20 20 19;
+  --accent: 158 71 88;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: 18 18 16;
+  --surface: 26 26 23;
+  --ink: 237 235 228;
+  --ink-muted: 165 162 152;
+  --ink-dim: 120 118 110;
+  --line: 44 43 39;
+  --line-strong: 62 61 56;
+  --navy: 12 12 11;
+  --navy-soft: 32 32 29;
+  --footer: 22 22 20;
+  --brand: 237 235 228;
+  --brand-hover: 214 211 202;
+  --brand-fg: 18 18 16;
+  --brand-soft: 40 39 35;
+  --gray-50: 32 32 29;
+  --gray-100: 38 38 34;
+  --gray-200: 48 47 43;
+  --gray-300: 70 69 63;
+  --gray-900: 237 235 228;
+  --slate-100: 241 245 249;
+  --slate-300: 203 213 225;
+  --slate-700: 62 61 56;
+  --blue-50: 28 34 52;
+  --blue-100: 34 44 70;
+  --blue-200: 46 60 96;
+  --blue-300: 150 175 230;
+  --blue-500: 130 160 230;
+  --blue-600: 130 160 230;
+  --blue-700: 160 185 240;
+  --blue-800: 195 210 248;
+  --emerald-50: 22 40 31;
+  --emerald-100: 26 52 39;
+  --emerald-200: 32 78 56;
+  --emerald-300: 110 200 150;
+  --emerald-400: 92 190 138;
+  --emerald-500: 86 180 128;
+  --emerald-600: 86 180 128;
+  --emerald-700: 130 205 160;
+  --emerald-800: 175 225 195;
+  --rose-50: 48 26 22;
+  --rose-100: 64 32 26;
+  --rose-200: 100 46 36;
+  --rose-300: 236 150 130;
+  --rose-400: 226 128 106;
+  --rose-500: 222 118 96;
+  --rose-600: 222 118 96;
+  --rose-700: 240 160 140;
+  --amber-50: 46 36 18;
+  --amber-200: 100 78 30;
+  --amber-300: 220 180 100;
+  --amber-500: 220 170 80;
+  --amber-700: 235 200 130;
+  --sky-50: 20 38 50;
+  --sky-300: 140 190 215;
+  --sky-700: 150 200 225;
+  --violet-500: 124 58 237;
+  --shadow-rgb: 0 0 0;
+  --accent: 158 71 88;
+}
+
+html,
+body {
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  font-size: inherit;
+}
+
+a {
+  color: rgb(var(--blue-700));
+}
+
+/* Even line lengths in headings, no single-word last lines. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Consistent keyboard focus ring for links and native controls. */
+a:focus-visible,
+select:focus-visible,
+[role='tab']:focus-visible {
+  outline: 2px solid rgb(var(--blue-600));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Tabular figures everywhere numbers appear, so live values never jitter. */
+html,
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Every live financial number (prices, percentages, order numbers) carries `tabular-nums`,
+ * so that class also switches it to IBM Plex Mono. Tickers use `font-mono` directly.
+ */
+.tabular-nums {
+  font-family: var(--font-plex-mono), 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--gray-300));
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/*
+ * Site palette (warm near-black and cream), used on every page. <html> carries `dark theme-burgundy`,
+ * so these values sit on top of the `.dark` tokens. Background #14110F, text #F3EEE6, muted #A79E92,
+ * soft gold #D9B26A for the main button and highlights, up #6FBF8E, down #E07A5F. Contrast should be checked for each text/background combination.
+ */
+.theme-burgundy {
+  color-scheme: dark;
+  --canvas: 20 17 15;
+  --surface: 29 25 22;
+  --footer: 20 17 15;
+  --navy: 20 17 15;
+  --navy-soft: 34 30 26;
+  --ink: 243 238 230;
+  --ink-muted: 167 158 146;
+  --ink-dim: 150 141 130;
+  --line: 44 39 35;
+  --line-strong: 64 58 52;
+  --brand: 217 178 106;
+  --brand-hover: 230 196 134;
+  --brand-fg: 20 17 15;
+  --brand-soft: 46 38 26;
+  --accent: 217 178 106;
+  --gray-50: 30 26 23;
+  --gray-100: 38 34 30;
+  --gray-200: 52 47 42;
+  --gray-300: 74 68 61;
+  --gray-900: 243 238 230;
+  /* "blue" is the link / highlight family: gold text on warm tints. */
+  --blue-50: 42 35 24;
+  --blue-100: 58 48 30;
+  --blue-200: 86 70 42;
+  --blue-300: 217 178 106;
+  --blue-500: 217 178 106;
+  --blue-600: 217 178 106;
+  --blue-700: 217 178 106;
+  --blue-800: 232 204 150;
+  --sky-50: 36 32 28;
+  --sky-700: 217 178 106;
+  /* Market colours: up green, down coral. */
+  --emerald-50: 26 40 31;
+  --emerald-100: 32 52 40;
+  --emerald-500: 111 191 142;
+  --emerald-600: 111 191 142;
+  --emerald-700: 140 208 166;
+  --rose-50: 46 28 23;
+  --rose-100: 62 34 27;
+  --rose-500: 224 122 95;
+  --rose-600: 224 122 95;
+  --rose-700: 236 150 128;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+}
+/* Overscroll and the area behind the page match the background. */
+html.theme-burgundy,
+html.theme-burgundy body { background: #14110f; }
+/* Navbar links: muted warm gray, cream on hover. */
+.theme-burgundy nav[aria-label="Main"] a { color: #a79e92; }
+.theme-burgundy nav[aria-label="Main"] a:hover,
+.theme-burgundy nav[aria-label="Main"] a[aria-current="page"] { color: #f3eee6; }
+
+/* Evidence identifiers and explanations must fit narrow research cards. */
+main p, main details, main h3 { overflow-wrap: anywhere; }
+@media (max-width: 374px) {
+  main .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Fluid research layouts: constrain grid children, keep wide data inside tables. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+main, main section, main .grid > *, main .flex > *, header > * { min-width: 0; }
+main pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+main code, main dd, main label { overflow-wrap: anywhere; }
+button:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid rgb(var(--blue-600)); outline-offset: 3px;
+}
+button:disabled { cursor: not-allowed; opacity: .5; }
+input, select { max-width: 100%; min-width: 0; }
+input[type="checkbox"] { min-height: 20px; min-width: 20px; accent-color: rgb(var(--brand)); }
+@media (max-width: 639px) {
+  input:not([type="checkbox"]), select { font-size: 1rem; min-height: 44px; }
+  button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Viewport-driven layout: outer shells fill the screen; only prose has a measure. */
+/* One proportional scale for all rem-based typography, including browser zoom reflow. */
+html { font-size: clamp(24px, calc(18px + 0.75vw), 36px); }
+body { font-size: 1rem; line-height: 1.5; }
+:root { --page-gutter: clamp(1rem, 3.5vw, 7rem); }
+.page-gutter { padding-inline: var(--page-gutter); }
+.workspace-content { padding-inline: clamp(1rem, 2.5vw, 4rem); }
+.hero-section { padding-block: clamp(2.5rem, 5vw, 6rem); }
+.section-spacing { padding-block: clamp(2.5rem, 4vw, 5rem); }
+.hero-chart-size { width: 100%; height: clamp(18rem, 24vw, 28rem); }
+@media (max-width: 639px) {
+  .hero-chart-size { height: clamp(16rem, 70vw, 24rem); }
+}

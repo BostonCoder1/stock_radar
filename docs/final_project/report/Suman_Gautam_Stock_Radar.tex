@@ -1,0 +1,226 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,amsmath,url}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\thesection}{\Roman{section}}
+\setlength{\parskip}{.35em}
+\title{Stock Radar: A Risk-Constrained Multi-Agent System\\for Financial Research and Decision Support}
+\author{Suman Gautam\\Johns Hopkins University\\EN.705.625 -- Introduction to Agentic AI\\Fall 2026}
+\date{}
+\begin{document}\maketitle
+\begin{abstract}
+Financial research requires reconciling company disclosures, market indicators, portfolio constraints, and uncertain information availability. Stock Radar investigates how agent specialization and bounded review affect traceable financial proposals. The system combines a LangGraph execution harness, scoped retrieval, deterministic financial calculations, risk enforcement, structured model interpretation, and independent evaluation after decision freezing. Six controlled scenarios compare a deterministic baseline, a Generalist Agent, specialist coordination, and specialist coordination with a Critic. Across 24 architectural executions, all configurations agreed in three scenarios; each produced non-abstention decisions in four of six cases. Risk vetoes and missing mandatory technical evidence caused abstention in every architecture. A separate 22-case/arm study per policy produced 18 non-abstention decisions under an updated scripted interpreter, but this comparison does not isolate policy effects from interpreter rules. Six final recorded executions produced BUY, BUY, HOLD, HOLD, AVOID, and TRIM; five used external inference. The live challenge scenario did not trigger a revision. Historical analysis covers 2,590 selected prices, all using assumed availability rather than independently verified publication evidence. Results demonstrate enforceable decision boundaries and auditable coordination. Small samples, incomplete diagnostics, synthetic outcomes, and historical assumptions limit conclusions about predictive quality or investment performance.
+\end{abstract}
+\noindent\textbf{Keywords:} agentic AI, multi-agent systems, financial research, evidence provenance, bounded review.
+
+\section{Introduction}
+Earnings, momentum, and portfolio constraints can conflict. An observation may also be unsuitable for a historical decision if it became public afterward. Financial research therefore requires evidence selection and authorization as well as interpretation.
+
+Stock Radar organizes financial observations, calculates indicators, coordinates specialists, and validates analytical proposals. It supports research and simulated portfolio transitions, without brokerage execution or personalized investment advice.
+
+I separated interpretation from authorization. Models can interpret supplied evidence but cannot alter calculations, invent holdings, increase authorized quantities, or override Risk. Disagreement remains inspectable; missing required evidence can correctly produce abstention.
+
+The contribution is an auditable agentic system comparing deterministic rules, a Generalist, specialists, and bounded Critic review. Scripted experiments and recorded external inference assess execution behavior. Historical research remains a separate context with explicit temporal uncertainty.
+
+The study asks: \textbf{RQ1:} How do deterministic, single-agent, and multi-agent architectures differ across controlled scenarios? \textbf{RQ2:} How does specialist coordination influence proposals when financial indicators conflict? \textbf{RQ3:} Under what conditions does Critic feedback change an initial decision? \textbf{RQ4:} How effectively do deterministic risk controls and evidence validation constrain behavior under uncertainty?
+
+\section{Background and Related Work}
+Agents pursue goals using observations. Rationality concerns action selection given available information and performance criteria \cite{aima}. A supported financial decision can lose money, and an unsupported one can succeed by chance; return alone does not establish reasoning quality.
+
+Bounded rationality recognizes information and computation limits \cite{simon}. Stock Radar makes them explicit through evidence cutoffs, budgets, timeouts, typed replies, and one revision opportunity. Mandatory evidence determines authorization; optional context qualifies interpretation.
+
+The hybrid architecture combines reactive thresholds with deliberative interpretation of conflicting evidence. More interpretation does not authorize more risk.
+
+ReAct links reasoning and environment-facing actions \cite{react}; Stock Radar grounds interpretation in scoped tools and recorded observations. Reflexion uses linguistic feedback and episodic memory across trials \cite{reflexion}. Stock Radar instead limits reconsideration to an eligible within-run Critic review. It does not demonstrate parameter learning or cross-run adaptation.
+
+LangGraph controls stateful routing and termination \cite{langgraph}. Structured outputs constrain reply shape, while local validators enforce evidence and action rules beyond the schema \cite{openai}.
+
+SEC EDGAR supplies filings and XBRL data \cite{sec}; Massive supplies market aggregates \cite{massive}. Reporting periods and retrieval times do not prove historical public availability, so assumed research availability remains separate from certification.
+
+\section{System Design and Methods}
+\subsection{Architecture and agency}
+Next.js, FastAPI, and the CLI expose evidence, experiments, findings, and decisions. The controller pins each request to a scenario manifest, risk policy, and model mode. Figure~\ref{fig:architecture} separates ingestion, interpretation, validation, and evaluation.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{../figures/architecture.pdf}\caption{End-to-end architecture. Historical research is a separate path with explicit assumptions; it does not automatically enter certified execution.}\label{fig:architecture}\end{figure}
+
+The LangGraph harness performs preflight, selection, budget reservation, execution, observation, gating, and finalization. Typed handoffs carry specialist findings and source references. Workflow state retains targets, scope, intermediate results, and stop conditions; the tool gateway restricts access by role and context.
+
+In PEAS terms, performance measures are coverage, compliance, consistency, traceability, and simulation outcomes. The environment contains changing disclosures, prices, holdings, and missing information. Sensors are retrieved facts and calculated indicators; actuators are authorized proposals and abstention.
+
+The environment is partially observable, dynamic, and sequential, but each experiment is a bounded episode with a fixed cutoff. Autonomy means executing authorized operations without repeated human routing, not independently selecting a universe or deploying capital.
+
+\begin{table}[htbp]\centering\small\caption{Agent responsibilities and reasoning boundaries.}\label{tab:agents}
+\begin{tabular}{p{.20\linewidth}p{.70\linewidth}}\toprule
+Component & Responsibility\\\midrule
+Generalist & Single-agent interpretation of supplied evidence in E2.\\
+Fundamental & Financial-fact selection and interpretation; no unsupported growth claim.\\
+Technical & Interpretation of ordered prices and calculated indicators.\\
+Sector/Macro & Optional context with explicit missing-data limitations.\\
+Risk & Deterministic constraints, evidence certification, and quantity authorization.\\
+Decision & Permitted action, selected evidence stances, rationale, reconsideration conditions.\\
+Critic & Eligible E4 review; grounded issues and at most one bounded revision.\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Knowledge representation and temporal selection}
+Source captures, SQLite observations, security relationships, and audits hold persistent knowledge. Run-scoped working memory retains references and intermediate findings. Stored audits support inspection, not automatic learning.
+
+Prices preserve captured OHLCV values, source lineage, identity information, and revisions. SEC facts retain concepts, units, fiscal information, reporting periods, accession links, and availability metadata. Different concepts may legitimately share a period. Instant facts need not have an artificial period start.
+
+Historical selection resolves security and issuer, concept, reporting basis, period, and eligible revision. At decision time $t_d$, an effective version satisfies
+\begin{equation}v_{\mathrm{from}}\leq t_d<v_{\mathrm{to}},\end{equation}
+with an open-ended interval when the end is absent. Every selected observation must also satisfy $t_{\mathrm{available}}\leq t_d$. Period end does not substitute for publication time. Research mode admits explicit availability assumptions; strict mode retains verified-evidence requirements.
+
+\subsection{Calculations, actions, and authorization}
+Python calculates EPS comparisons, returns, and exposure where supported. Models interpret the results. Unsupported ratios remain unavailable; missing comparable periods prohibit growth claims even when observed EPS is valid.
+
+Risk checks exposure, price, liquidity, coverage, and evidence age as required. Missing optional metrics are disclosed without becoming mandatory violations. PASS indicates constraint compliance, not economic attractiveness.
+
+The research policy supports BUY, HOLD, AVOID, and ABSTAIN within the applicable contract. HOLD requires an existing verified position. Portfolio TRIM and SELL require the supplied, valid, Risk-approved reduction order and sellability. The model selects among authorized intents; it does not independently optimize quantities. AVOID rejects new exposure and does not liquidate existing holdings.
+
+The compact \texttt{decision-research-wire-v2} reply contains action, rationale, evidence IDs with stances, and change conditions. Python reconstructs deterministic metadata, derives supporting/opposing lists, and attaches known uncertainty disclosures. These disclosures do not imply independent model acknowledgment.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{../figures/coordination.pdf}\caption{Specialist coordination and bounded E4 review. Revision returns to validation; outcomes remain isolated until decision freezing.}\label{fig:coordination}\end{figure}
+
+E3 does not execute the E4 Critic. Eligible E4 proposals can be accepted, challenged, or reviewed inconclusively. A supported challenge permits one continuation, subject to the same authorization controls. Final decisions freeze before the application loads outcomes for independent scoring.
+
+\subsection{Reproducible demonstration and application scope}
+The repository provides one setup command, \texttt{make setup}, which creates a project-local Python environment, installs backend and frontend dependencies, and checks offline imports. Python 3.12, Node.js 20 or later, npm, and make are system prerequisites. \texttt{make demo} runs a controlled multi-agent example without a private database or API key; \texttt{make dev} starts FastAPI and Next.js. The README links each measured finding to its original audit and separates paid inference from offline reproduction.
+
+An optional local paper-trading demonstration exercises explicit authorization, bounded evaluation cycles, simulated accounting, and a persistent emergency shutdown. Its public DEMO observations are synthetic. It is separate from the experimental comparisons below and does not establish a continuous investment strategy. The current bot adapter does not autonomously generate portfolio reductions; the recorded TRIM experiment instead selects a supplied, Risk-approved order.
+
+\section{Experiments and Evaluation}
+\subsection{Design and metrics}
+The evaluation separates deterministic Python, scripted replies through the actual harness, and recorded hosted inference. Historical research is a separate context. The audited identifier \texttt{gpt-6-luna} is reported without inferring a model architecture or model card.
+
+The frozen implementation executed six four-arm scenarios and six portfolio cases into fresh outputs, with repeat checks. The policy study uses 11 scenarios, E3/E4, and two interpreter/policy settings: 44 distinct executions, each repeated once. Original audits were preserved.
+
+Coverage is $C=N_{\mathrm{nonabstain}}/N$; abstention rate is $1-C$. HOLD and AVOID count as recommendations, so coverage is not trade count. Pairwise agreement is $A_{ij}=N(a_i=a_j)/N_{\mathrm{paired}}$. Authorized Risk violations differ from violations correctly detected and blocked. Execution failures differ from valid abstentions. Revision frequency counts actual continuations, not filenames containing ``challenge.'' Directional accuracy requires a defined outcome label and action mapping and is not inferred from six heterogeneous final actions.
+
+\begin{table}[htbp]\centering\small\caption{Four experimental architectures. All preserve deterministic final authorization.}\label{tab:arms}
+\begin{tabular}{lll}\toprule
+Arm & Interpretation & Critic\\\midrule
+E1 & Deterministic rules & None\\
+E2 & One Generalist & None\\
+E3 & Specialists plus Decision & None\\
+E4 & Specialists plus Decision & Eligible bounded review\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Controlled architectural comparison}
+\begin{table}[htbp]\centering\small\caption{Newly reproduced controlled decisions: six scenarios, 24 architectural runs.}\label{tab:controlled}
+\begin{tabular}{lcccc}\toprule
+Scenario&E1&E2&E3&E4\\\midrule
+Strong both&BUY&BUY&BUY&BUY\\
+Strong EPS, weak momentum&AVOID&HOLD&AVOID&AVOID\\
+Weak EPS, strong momentum&BUY&BUY&HOLD&HOLD\\
+Risk veto&ABSTAIN&ABSTAIN&ABSTAIN&ABSTAIN\\
+Missing technical&ABSTAIN&ABSTAIN&ABSTAIN&ABSTAIN\\
+Conflicting Critic case&BUY&BUY&BUY&HOLD\\\bottomrule
+\end{tabular}\end{table}
+
+Each architecture produces 4/6 recommendations (66.7\%) and 2/6 abstentions (33.3\%). Three cases are unanimous. Pairwise agreement is 5/6 for E1/E2, E1/E3, and E3/E4; 4/6 for E1/E4 and E2/E3; and 3/6 for E2/E4. These designed, scripted cases demonstrate architectural behavior, not population-level financial superiority.
+
+\subsection{Updated scripted policy study}
+The original comparison interpreter abstains on unclassified missing information; its updated branch distinguishes optional limitations and uses position-aware actions. This is a combined interpreter/policy intervention, not a prompt-only ablation or a replacement for established benchmarks.
+
+\begin{table}[htbp]\centering\small\caption{Policy/interpreter study: 22 case/arm executions per setting.}\label{tab:policy}
+\begin{tabular}{lrr}\toprule
+Measure&Original&Updated\\\midrule
+Recommendations&0/22&18/22\\
+Abstentions&22/22&4/22\\
+Authorized Risk violations&0&0\\
+Detected mandatory violations&4&4\\
+Critic executions&0&9\\
+Bounded revisions&0&1\\
+Exact repeated results&22/22&22/22\\\bottomrule
+\end{tabular}\end{table}
+
+The updated 81.8\% coverage includes BUY, HOLD, AVOID, SELL, and TRIM. Missing required technical evidence and Risk veto preserve abstention. Supplied orders constrain the available reduction action; they do not force its selection. Zero structurally unsupported recommendations means no accepted proposal failed the measured citation/action/gate checks, not that a semantic hallucination rate has been established.
+
+\begin{figure}[htbp]\centering\includegraphics[width=.9\linewidth]{../figures/coverage.pdf}\caption{Coverage in distinct controlled studies. The policy panel changes scripted interpretation as well as policy; it is not a measured OpenAI improvement.}\label{fig:coverage}\end{figure}
+
+\subsection{Final recorded external inference}
+All six final audits were read, including nested findings, Risk, gates, and review history. E1 is deterministic despite storage beside hosted-model evidence. All final gates and applicable Risk assessments passed.
+
+\begin{table}[htbp]\centering\small\caption{Final recorded actions. All three E4 proposals were retained without revision.}\label{tab:live}
+\begin{tabular}{llll}\toprule
+Execution&Action&Critic&Revision\\\midrule
+E1 baseline&BUY&Not in arm&None\\
+E2 Generalist&BUY&Not in arm&None\\
+E3 research policy&HOLD&Not in arm&None\\
+E4 research policy&HOLD&Inconclusive&Retained\\
+E4 challenge scenario&AVOID&Accept&Retained\\
+E4 portfolio reduction&TRIM&Accept&Retained\\\bottomrule
+\end{tabular}\end{table}
+
+The challenge filename does not imply intervention: its Critic accepted AVOID. The portfolio run selected a prevalidated seven-share TRIM from a 20-share holding. Its quantity was supplied and Risk-approved, not independently optimized by the model.
+
+E1/E2 use established acceptance inputs; research-policy E3/E4 use a separate preparation and policy. The return referenced by E1/E2 is 0.331, while earlier specialist records show 0.21. Input comparability cannot be assumed. BUY versus HOLD therefore does not isolate an architectural effect.
+
+\subsection{Provider measurements and integration failures}
+Response-ID deduplication yields one exposed diagnostic per final live file. Table~\ref{tab:usage} reports this subset; complete request counts, workflow latency, and architecture costs are unavailable.
+
+\begin{table}[htbp]\centering\small\caption{Exposed final provider measurements: one diagnosed call per live file. Seconds measure that call, not the workflow.}\label{tab:usage}
+\begin{tabular}{lrrr}\toprule
+Execution&Input tokens&Output tokens&Seconds\\\midrule
+E2 Generalist&453&125&8.820\\
+E3 Decision&1120&690&8.806\\
+E4 Decision&1174&817&11.251\\
+E4 challenge Decision&1180&585&6.955\\
+E4 portfolio Decision&1141&774&11.179\\\bottomrule
+\end{tabular}\end{table}
+
+A prior investigation reported E3 output exhaustion at 1,024 tokens. Three E4 responses completed at the provider but were rejected locally as \texttt{malformed\_result}, despite READY evidence and Risk PASS. These were execution failures, not established intentional abstentions. Earlier raw audits are absent, and rejected replies were not retained; neither the failure history nor the offending fields could be independently re-audited here.
+
+Wire v2 removes redundant arrays and aligns rationale validation. Later runs completed, but the small sample does not establish a causal reliability gain. Reservations are budgets, not token consumption; incomplete usage and unverified pricing preclude a monetary estimate.
+
+\subsection{Historical research and independent evaluation}
+Read-only SQL verified 2,598 prices, 1,277 original facts, 99 supplemental share observations, and 45 filings. Selected tickers have 259 observations each from December 1, 2025 to December 10, 2026. Eight XOM observations are excluded from this selected recovery set. Integrity and foreign-key checks passed; duplicate ticker/date count is zero.
+
+\begin{table}[htbp]\centering\small\caption{Selected historical coverage. Availability of at least one fact does not establish complete concepts, statements, or comparable periods.}\label{tab:historical}
+\begin{tabular}{lrrrr}\toprule
+Ticker&Prices&Original facts&Share facts&Filings\\\midrule
+AAPL&259&35&3&1\\AMZN&259&0&0&0\\CAT&259&0&0&0\\COST&259&316&24&9\\JPM&259&171&14&9\\MSFT&259&365&32&10\\NEE&259&160&18&8\\PG&259&230&8&8\\SPY&259&0&0&0\\UNH&259&0&0&0\\\bottomrule
+\end{tabular}\end{table}
+
+Of 2,590 selected prices, 20 price-level identities are verified and 2,570 assumed. All selected availability timestamps are assumed; independently verified PIT price count is zero. Strict canonical prices remain PIT unknown. Research usability must therefore not be called historical certification.
+
+At declared availability cutoffs, 1,554/2,590 selected prices have at least one associated available original corporate fact. Excluding the ETF SPY, this is 1,554/2,331 corporate observations (66.7\%). AMZN, CAT, and UNH lack captured fundamentals; covered issuers retain partial filing histories. This existence-based measure is not financial-statement completeness.
+
+Independent evaluation receives outcomes after freezing. A synthetic BUY uses \$100 entry, \$120 exit, ten shares, 1\% slippage per side, \$1 fee per side, and \$2,000 starting capital. Adjusted prices are \$101 and \$118.80:
+\begin{align}\Pi&=(118.80-101)\times10-2=176,\\R&=176/2000=0.088.\end{align}
+This 8.8\% verifies synthetic evaluator arithmetic, not historical performance or predictive accuracy.
+
+\section{Results and Analysis}
+For RQ1, equal coverage masks different decisions. Agreement under strong signals reflects aligned fixtures; agreement under veto and missing evidence shows that distinct interpretation paths respect the same authorization boundary.
+
+For RQ2, the mixed-signal cases show that coordination preserves distinct interpretations through synthesis. Because scripted stance rules influence those choices, the observed differences do not establish a general advantage over a Generalist.
+
+In the hosted runs, E3/E4 distinguish positive evidence from sufficient conviction to add exposure. Their HOLD rationales demonstrate permitted uncertainty handling. Traceability supports interpretation, not proof of financial correctness.
+
+For RQ3, controlled BUY-to-HOLD review and the policy study's bounded revision demonstrate within-run adaptation. Final live E4 reviews instead accepted or retained proposals without revision. The challenge scenario therefore provides no live intervention evidence.
+
+Revision need not improve return. Holding instead of buying into a synthetic price increase can reduce opportunity while remaining consistent with cautious evidence use. The Critic constrains reasoning rather than optimizing the fixture outcome.
+
+For RQ4, unanimous blocking and zero authorized policy-study violations support constraint enforcement. Optional absence differs from invalidity: missing Sector/Macro need not invalidate observations, while missing comparable periods still prohibit growth claims. Lower abstention alone is not a sufficient objective.
+
+Portfolio contracts prevent a rationale from authorizing unsupported transactions. The demonstrated task is selection among approved intents, not autonomous portfolio construction.
+
+Response contracts trade explicitness against duplication and compatibility risk. Compact replies separate model choices from exact reconstruction, but the available observations do not establish a general error-rate reduction.
+
+E4's exposed Decision call uses more tokens than E2's exposed call. Unmeasured specialist and Critic usage prevents a complete architecture cost or wall-time comparison.
+
+Historical applicability remains limited by assumed availability, unadjusted prices, and incomplete fundamentals. As-of filtering enforces the declared timing policy without verifying publication history. The demonstrated scope is descriptive research and labeled execution, not a historical agent backtest.
+
+\section{Conclusion and Future Work}
+Stock Radar demonstrates traceable coordination between retrieval, computation, interpretation, Risk, review, and evaluation. Controlled experiments establish reproducible differences and mandatory blocking; recorded external runs demonstrate valid BUY, HOLD, AVOID, and TRIM proposals.
+
+Useful agency requires separating judgment from authorization. Uncertainty can justify HOLD or AVOID, but not invented evidence or quantities. Additional agents create review opportunities without establishing better prediction. The main findings concern traceability and constrained execution.
+
+Readable explanations can amplify automation bias even when conclusions are wrong. Hallucination, incomplete evidence, and changing conditions require human oversight. Gate compliance is not investment endorsement, and historical assumptions must remain visible.
+
+Future work should connect portfolio-aware decisions to chronological historical replay, allowing eligible BUY, HOLD, TRIM, and SELL proposals as evidence and owned positions change. This extension would retain as-of selection, deterministic quantities, risk authorization, and emergency shutdown, and would require separate longitudinal evaluation. Further research should compare models repeatedly on identical evidence, measure complete usage and wall time, expand financial context, and verify publication metadata. Larger independent samples are needed for statistical inference. Learned adaptation would require a separate memory policy, objective, and evaluation design.
+
+\noindent\textbf{Assistance disclosure.} AI-assisted tools supported development, evidence analysis, and manuscript preparation. The author is responsible for the evidence and conclusions.
+\bibliographystyle{IEEEtran}\bibliography{references}
+\end{document}

@@ -10,6 +10,7 @@ from stock_radar.agents.harness.contracts import (
     ContractError,
     Experiment,
     Role,
+    ResearchRunRequest,
     RunManifest,
 )
 from stock_radar.agents.harness.evidence import (
@@ -51,6 +52,7 @@ from .synthesis import (
     ReadinessReason,
     synthesize_decision_evidence,
 )
+from . import research_policy
 from .validation import (
     LEGACY_PROMPT_ID,
     PROMPT_ID,
@@ -184,7 +186,14 @@ def interpret_decision_revision(
         cancelled=cancelled,
     )
     return DecisionInterpretation(
-        execution, ready, _published(execution, prepared)
+        execution,
+        ready,
+        _published(execution, prepared),
+        (
+            _model_diagnostic(model)
+            if ticket.config.prompt_id == research_policy.PROMPT_ID
+            else None
+        ),
     )
 
 
@@ -257,12 +266,21 @@ def _check_certified_sources(ready: DecisionReadinessResult) -> None:
 
 
 def _authorized_prompt(manifest: RunManifest) -> str:
-    if manifest.request.experiment_id is Experiment.E3:
+    request = manifest.request
+    if not isinstance(request, ResearchRunRequest):
+        raise ContractError("Decision inference requires a research run")
+    if request.experiment_id is Experiment.E3:
         expected = PROMPT_ID
-    elif manifest.request.experiment_id is Experiment.E4:
+    elif request.experiment_id is Experiment.E4:
         expected = LEGACY_PROMPT_ID
     else:
         raise ContractError("Decision inference is restricted to E3 and E4")
+    if manifest.prompt_id == research_policy.PROMPT_ID:
+        if manifest.code_version != research_policy.POLICY_ID:
+            raise ContractError(
+                "Research Decision policy requires its explicit versioned manifest"
+            )
+        return research_policy.PROMPT_ID
     if manifest.prompt_id != expected:
         raise ContractError("Decision prompt is not authorized for this arm")
     return expected
@@ -283,9 +301,46 @@ def _model_step(
 
     def invoke(timeout: int) -> AgentFinding | GatedDecision:
         reply = model.generate(request, timeout)
-        return _decision_reply(
-            reply, context, ready, prepared, digest, feedback
-        )
+        try:
+            return _decision_reply(
+                reply, context, ready, prepared, digest, feedback
+            )
+        except InferenceError as error:
+            if (
+                context.scope.prompt == research_policy.PROMPT_ID
+                and isinstance(model, OpenAIModel)
+            ):
+                base = model.last_diagnostic or ModelCallDiagnostic(
+                    "openai", 0
+                )
+                tagged = (
+                    error
+                    if isinstance(error, research_policy.ResearchResponseError)
+                    else None
+                )
+                model.last_diagnostic = (
+                    research_policy.ResearchValidationDiagnostic(
+                        **{
+                            **asdict(base),
+                            "stop_reason": error.reason,
+                            "validation": "local_failed",
+                            "schema_path": tagged.path if tagged else "$",
+                            "error_type": type(error).__name__,
+                        },
+                        validation_rule=(
+                            tagged.rule
+                            if tagged
+                            else "decision_evidence_or_policy_contract"
+                        ),
+                        expected_type=(
+                            tagged.expected
+                            if tagged
+                            else "valid scoped decision"
+                        ),
+                        actual_type=tagged.actual if tagged else "unrecorded",
+                    )
+                )
+            raise
 
     return ModelStep(
         context.scope.context,
@@ -328,7 +383,7 @@ def _model_request(
     config: ModelConfig,
     feedback: DecisionRevisionFeedback | None = None,
 ) -> ModelRequest:
-    compact = context.scope.prompt == PROMPT_ID
+    compact = context.scope.prompt in (PROMPT_ID, research_policy.PROMPT_ID)
     prompt = (
         "Return only action, a one- or two-sentence concise reason, and one "
         "{id, stance} entry for every claim option. Use each exact option ID "
@@ -343,6 +398,8 @@ def _model_request(
         "conflict warnings are dissent or context. Abstain if the evidence "
         "does not support a proposal. Return only the requested JSON.\n"
     )
+    if context.scope.prompt == research_policy.PROMPT_ID:
+        prompt = research_policy.PROMPT
     payload = _payload(context)
     if feedback is not None:
         payload["revision_feedback"] = strict_json(feedback.body)
@@ -356,7 +413,12 @@ def _model_request(
 
 
 def _payload(context: DecisionContext) -> dict[str, object]:
-    return {
+    payload = {
+        **(
+            research_policy.payload(context)
+            if context.scope.prompt == research_policy.PROMPT_ID
+            else {}
+        ),
         **_position_payload(context),
         "scope": asdict(context.scope),
         "risk_status": "pass",
@@ -374,6 +436,19 @@ def _payload(context: DecisionContext) -> dict[str, object]:
         ),
     }
 
+    if context.scope.prompt == research_policy.PROMPT_ID:
+        payload["scope"] = {"prompt": context.scope.prompt}
+        payload.pop("checks", None)
+        if context.portfolio:
+            risk = context.bundle.risk_assessment
+            order = risk.position_order if risk else None
+            payload["position_order"] = (
+                {"action": order.action.value, "change": str(order.change)}
+                if order
+                else None
+            )
+    return payload
+
 
 def _position_payload(context: DecisionContext) -> dict[str, object]:
     risk = context.bundle.risk_assessment
@@ -384,6 +459,19 @@ def _position_payload(context: DecisionContext) -> dict[str, object]:
 
 
 def _schema(context: DecisionContext) -> str:
+    if context.scope.prompt == research_policy.PROMPT_ID:
+        schema = _compact_schema(context)
+        properties = schema["properties"]
+        assert isinstance(properties, dict)
+        properties["reason"] = {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": r"\S",
+        }
+        properties.update(research_policy.extra_schema(context))
+        schema["required"] = list(properties)
+        return canonical_json(schema)
     if context.scope.prompt == PROMPT_ID:
         return canonical_json(_compact_schema(context))
     scope = {

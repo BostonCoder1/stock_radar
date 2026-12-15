@@ -192,6 +192,8 @@ _AGENT_PACKAGES = (
 def _unexpected_source_files(package_root: Path) -> list[Path]:
     approved = (
         INGESTION_ROOT,
+        package_root / "api",
+        package_root / "pipelines",
         *(package_root / "agents" / key for key in _AGENT_PACKAGES),
     )
     return [
@@ -216,6 +218,14 @@ def test_provider_modules_are_loaded_from_canonical_adapters(
 
 def _allowed_package_imports(path: Path) -> tuple[str, ...]:
     allowed = ("stock_radar.ingestion.",)
+    if path.is_relative_to(PROJECT_ROOT / "tests/pipelines") or path == Path(
+        __file__
+    ):
+        allowed += ("stock_radar.pipelines.",)
+    if path.is_relative_to(PROJECT_ROOT / "tests/api") or path == Path(
+        __file__
+    ):
+        allowed += ("stock_radar.api.",)
     if path.is_relative_to(PROJECT_ROOT / "tests/agents"):
         allowed += tuple(
             "stock_radar." + "agents." + key + "." for key in _AGENT_PACKAGES

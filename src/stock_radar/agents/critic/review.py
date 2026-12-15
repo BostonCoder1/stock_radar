@@ -15,6 +15,7 @@ from stock_radar.agents.decision.synthesis import (
     SpecialistEvidence,
     bundle_reference_problem,
 )
+from stock_radar.agents.decision import research_policy
 from stock_radar.agents.decision.validation import (
     LEGACY_PROMPT_ID,
     LEGACY_VERSION as LEGACY_DECISION_VERSION,
@@ -30,6 +31,7 @@ from stock_radar.agents.decision.validation import (
     verify_published_proposal,
     published_explanation,
     verify_published_claims,
+    verify_policy_reasoning,
 )
 from stock_radar.agents.harness.bundles import MemoryLimits, bundle_scope
 from stock_radar.agents.harness.contracts import (
@@ -394,7 +396,12 @@ def _check_products(
     ):
         raise _Rejected(ReviewIssueCode.SCOPE_MISMATCH)
     if (
-        finding.version not in (DECISION_VERSION, LEGACY_DECISION_VERSION)
+        finding.version
+        not in (
+            DECISION_VERSION,
+            LEGACY_DECISION_VERSION,
+            research_policy.VERSION,
+        )
         or bundle.version != EVIDENCE_VERSION
         or ready.version != EVIDENCE_VERSION
         or bundle.digest != fingerprint(asdict(replace(bundle, digest="")))
@@ -521,12 +528,14 @@ def _citations(
     if finding.proposal is None and not finding.claims:
         return ()
     if (
-        run.manifest.prompt_id not in (PROMPT_ID, LEGACY_PROMPT_ID)
+        run.manifest.prompt_id
+        not in (PROMPT_ID, LEGACY_PROMPT_ID, research_policy.PROMPT_ID)
         or finding.prompt_digest is None
     ):
         raise _Rejected(ReviewIssueCode.SCOPE_MISMATCH)
     try:
         context = restore_decision_context(run.manifest, run.target, ready)
+        verify_policy_reasoning(context, finding)
     except InferenceError as error:
         raise _Rejected(ReviewIssueCode.INELIGIBLE_EVIDENCE) from error
     citations = _alias_citations(run, context, finding)

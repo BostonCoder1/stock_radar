@@ -74,6 +74,13 @@ class PortfolioModel:
             return CriticModel(self.critic).generate(
                 request, min(timeout_ms, 10)
             )
+        if "metrics" in data:
+            return json.dumps(
+                {
+                    "action": self.action.value,
+                    "reason": "The certified metrics support this action.",
+                }
+            )
         if "claim_options" in data and "scope" not in data:
             return json.dumps({"claims": data["claim_options"][:1]})
         if "claims" in data:

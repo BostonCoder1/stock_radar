@@ -1,0 +1,4 @@
+\documentclass[tikz,border=8pt]{standalone}\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\begin{document}\begin{tikzpicture}\begin{axis}[ybar,ymin=0,ymax=100,ylabel={Non-abstention coverage (\%)},symbolic x coords={E1,E2,E3,E4,Original script,Updated script},xtick=data,x tick label style={rotate=25,anchor=east},width=15cm,height=6cm,nodes near coords,point meta=y,bar width=14pt]
+\addplot[fill=blue!35] coordinates {(E1,66.7)(E2,66.7)(E3,66.7)(E4,66.7)(Original script,0)(Updated script,81.8)};
+\end{axis}\end{tikzpicture}\end{document}

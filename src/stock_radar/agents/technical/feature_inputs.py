@@ -27,6 +27,7 @@ class IndicatorStatus(StrEnum):
     REVISION_CONFLICT = "revision_conflict"
     INVALID_EVIDENCE = "invalid_evidence"
     PIT_INELIGIBLE = "pit_ineligible"
+    IDENTITY_UNRESOLVED = "identity_unresolved"
     UNSUPPORTED_ADJUSTMENT = "unsupported_adjustment"
 
 
@@ -99,6 +100,8 @@ def _evidence(
         )
         if bundle.error is ErrorCode.REVISION_UNAVAILABLE:
             status = IndicatorStatus.REVISION_CONFLICT
+        elif bundle.error is ErrorCode.IDENTITY_UNRESOLVED:
+            status = IndicatorStatus.IDENTITY_UNRESOLVED
         raise FeatureError(status)
     _check_scope(bundle, first, evidence)
     return evidence

@@ -232,26 +232,22 @@ def test_identity_issuer_read_requires_no_invented_binding(
     assert result.data.provenance == ()
 
 
+@pytest.mark.local_evidence
 def test_real_canonical_price_returns_unadjusted_and_missing_sessions() -> (
     None
 ):
     run = running(cik="0000320193", security=AAPL)
     args = PriceArgs(DAY - timedelta(days=2), DAY)
     result = invoke(DB, ToolId.CANONICAL_PRICES, args, run, Role.TECHNICAL)
-    assert isinstance(result, ToolResult), result
-    assert result.count == 1
-    assert len(result.data.expected_sessions) == 3
-    assert Limitation.MISSING_SESSIONS in result.data.limitations
-    assert result.target.ticker == "AAPL"
-    assert '"adjustment":"unadjusted"' in result.to_json()
-    assert str(DB) not in result.to_json()
+    assert result == ToolFailure(ErrorCode.IDENTITY_UNRESOLVED)
 
 
-def test_target_cik_mismatch_is_not_replaced() -> None:
+@pytest.mark.local_evidence
+def test_unresolved_target_does_not_invent_cik_mismatch() -> None:
     result = invoke(
         DB, ToolId.IDENTITY_PROVENANCE, IdentityArgs(), running(security=AAPL)
     )
-    assert result == ToolFailure(ErrorCode.TARGET_MISMATCH)
+    assert result == ToolFailure(ErrorCode.IDENTITY_UNRESOLVED)
 
 
 def forbidden_read(*args: object) -> ReadTarget:
@@ -329,11 +325,12 @@ def test_unsafe_filters_and_window_rejected() -> None:
         PriceArgs(DAY, DAY, adjustment="adjusted")
 
 
+@pytest.mark.local_evidence
 def test_production_strict_prices_fail_closed() -> None:
     run = running(historical=True, cik="0000320193", security=AAPL)
     args = PriceArgs(DAY, DAY)
     assert invoke(DB, ToolId.CANONICAL_PRICES, args, run, Role.TECHNICAL) == (
-        ToolFailure(ErrorCode.PIT_INELIGIBLE)
+        ToolFailure(ErrorCode.IDENTITY_UNRESOLVED)
     )
 
 

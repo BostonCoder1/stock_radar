@@ -136,12 +136,13 @@ def test_archive_finding_accounts_for_tokens_and_replays() -> None:
 
 
 @pytest.mark.parametrize("strict,tokens", [(True, 16000), (False, 1)])
+@pytest.mark.local_evidence
 def test_pit_and_budget_stop_before_model(strict: bool, tokens: int) -> None:
     model = FixtureModel()
     result = _run(model, tokens, strict)
     assert not model.calls and not result.result.findings
     if strict:
-        assert result.tool_error is ErrorCode.PIT_INELIGIBLE
+        assert result.tool_error is ErrorCode.IDENTITY_UNRESOLVED
     else:
         assert result.result.stop_reason is StopReason.BUDGET_EXHAUSTED
 

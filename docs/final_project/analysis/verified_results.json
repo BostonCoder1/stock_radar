@@ -1,0 +1,489 @@
+{
+  "final_openai": [
+    {
+      "artifact": "docs/final_project/openai/E1_baseline.json",
+      "arm": "E1",
+      "mode": "fixture",
+      "scenario": "8c-single-case-v1-accept",
+      "status": "complete",
+      "action": "BUY",
+      "quantity": "10",
+      "reason": "The cited evidence supports adding exposure. Five-session return 0.331 (fraction), avoid below -0.01, buy above 0.01.",
+      "risk": "pass",
+      "risk_violations": [],
+      "gate": "pass",
+      "stop_reason": "gate_passed",
+      "policy": "original",
+      "response_contract": null,
+      "model": null,
+      "critic": null,
+      "critic_executed": false,
+      "revision_count": 0,
+      "finding_status": null,
+      "diagnosed_provider_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "recorded_call_seconds": 0.0,
+      "diagnostics": []
+    },
+    {
+      "artifact": "docs/final_project/openai/E2_generalist.json",
+      "arm": "E2",
+      "mode": "openai",
+      "scenario": "8c-single-case-v1-accept",
+      "status": "complete",
+      "action": "BUY",
+      "quantity": "10",
+      "reason": "Selected BUY after reviewing the certified inputs. return5: 0.331 fraction.",
+      "risk": "pass",
+      "risk_violations": [],
+      "gate": "pass",
+      "stop_reason": "gate_passed",
+      "policy": "original",
+      "response_contract": null,
+      "model": "gpt-6-luna",
+      "critic": null,
+      "critic_executed": false,
+      "revision_count": 0,
+      "finding_status": null,
+      "diagnosed_provider_calls": 1,
+      "input_tokens": 453,
+      "output_tokens": 125,
+      "recorded_call_seconds": 8.82,
+      "diagnostics": [
+        {
+          "elapsed_ms": 8820,
+          "error_param": null,
+          "error_type": null,
+          "http_status": null,
+          "input_tokens": 453,
+          "output_tokens": 125,
+          "provider": "openai",
+          "provider_code": null,
+          "provider_message": null,
+          "provider_stop_reason": null,
+          "request_id": "resp_00de0c6e0f958c46016b217698ae7487d0b9a8cade3b3e078a",
+          "response_status": "completed",
+          "schema_path": null,
+          "stop_reason": null,
+          "validation": "accepted"
+        }
+      ]
+    },
+    {
+      "artifact": "docs/final_project/openai/E3_multi_agent.json",
+      "arm": "E3",
+      "mode": "openai",
+      "scenario": "policy-synthetic-evidence-balanced-research-v1",
+      "status": "complete",
+      "action": "HOLD",
+      "quantity": null,
+      "reason": "Maintain the existing position; the available record does not justify increasing exposure or changing it.",
+      "risk": "pass",
+      "risk_violations": [],
+      "gate": "pass",
+      "stop_reason": "gate_passed",
+      "policy": "evidence-balanced-research-v1",
+      "response_contract": "decision-research-wire-v2",
+      "model": "gpt-6-luna",
+      "critic": null,
+      "critic_executed": false,
+      "revision_count": 0,
+      "finding_status": "validated_actionable",
+      "diagnosed_provider_calls": 1,
+      "input_tokens": 1120,
+      "output_tokens": 690,
+      "recorded_call_seconds": 8.806,
+      "diagnostics": [
+        {
+          "elapsed_ms": 8806,
+          "error_param": null,
+          "error_type": null,
+          "http_status": null,
+          "input_tokens": 1120,
+          "output_tokens": 690,
+          "provider": "openai",
+          "provider_code": null,
+          "provider_message": null,
+          "provider_stop_reason": null,
+          "request_id": "resp_0df2d19e3938307b016b2176dcdad087d083179b61fa31115f",
+          "response_status": "completed",
+          "schema_path": null,
+          "stop_reason": null,
+          "validation": "accepted"
+        }
+      ]
+    },
+    {
+      "artifact": "docs/final_project/openai/E4_challenge.json",
+      "arm": "E4",
+      "mode": "openai",
+      "scenario": "policy-synthetic-evidence-balanced-research-v1",
+      "status": "complete",
+      "action": "AVOID",
+      "quantity": null,
+      "reason": "Avoid new exposure; the available evidence does not establish a sufficiently favorable entry case.",
+      "risk": "pass",
+      "risk_violations": [],
+      "gate": "pass",
+      "stop_reason": "gate_passed",
+      "policy": "evidence-balanced-research-v1",
+      "response_contract": "decision-research-wire-v2",
+      "model": "gpt-6-luna",
+      "critic": "accept",
+      "critic_executed": true,
+      "revision_count": 0,
+      "finding_status": "validated_actionable",
+      "diagnosed_provider_calls": 1,
+      "input_tokens": 1180,
+      "output_tokens": 585,
+      "recorded_call_seconds": 6.955,
+      "diagnostics": [
+        {
+          "elapsed_ms": 6955,
+          "error_param": null,
+          "error_type": null,
+          "http_status": null,
+          "input_tokens": 1180,
+          "output_tokens": 585,
+          "provider": "openai",
+          "provider_code": null,
+          "provider_message": null,
+          "provider_stop_reason": null,
+          "request_id": "resp_0a43bdbf703b91ff016b217719855487d0b1d13c872fc45ffe",
+          "response_status": "completed",
+          "schema_path": null,
+          "stop_reason": null,
+          "validation": "accepted"
+        }
+      ]
+    },
+    {
+      "artifact": "docs/final_project/openai/E4_critic.json",
+      "arm": "E4",
+      "mode": "openai",
+      "scenario": "policy-synthetic-evidence-balanced-research-v1",
+      "status": "complete",
+      "action": "HOLD",
+      "quantity": null,
+      "reason": "Maintain the verified existing position; the available evidence supports continuation but does not justify adding or reducing exposure.",
+      "risk": "pass",
+      "risk_violations": [],
+      "gate": "pass",
+      "stop_reason": "gate_passed",
+      "policy": "evidence-balanced-research-v1",
+      "response_contract": "decision-research-wire-v2",
+      "model": "gpt-6-luna",
+      "critic": "abstain",
+      "critic_executed": true,
+      "revision_count": 0,
+      "finding_status": "validated_actionable",
+      "diagnosed_provider_calls": 1,
+      "input_tokens": 1174,
+      "output_tokens": 817,
+      "recorded_call_seconds": 11.251,
+      "diagnostics": [
+        {
+          "elapsed_ms": 11251,
+          "error_param": null,
+          "error_type": null,
+          "http_status": null,
+          "input_tokens": 1174,
+          "output_tokens": 817,
+          "provider": "openai",
+          "provider_code": null,
+          "provider_message": null,
+          "provider_stop_reason": null,
+          "request_id": "resp_0de7c1a2e4dc24d8016b2176efc6f087d090897f0bef74b76a",
+          "response_status": "completed",
+          "schema_path": null,
+          "stop_reason": null,
+          "validation": "accepted"
+        }
+      ]
+    },
+    {
+      "artifact": "docs/final_project/openai/E4_portfolio_trim.json",
+      "arm": "E4",
+      "mode": "openai",
+      "scenario": "portfolio-fixture-evidence-balanced-research-v1",
+      "status": "complete",
+      "action": "TRIM",
+      "quantity": "-7",
+      "reason": "A limited reduction is defensible given the technical signal; the fundamental snapshot does not establish a trend.",
+      "risk": "pass",
+      "risk_violations": [],
+      "gate": "pass",
+      "stop_reason": "gate_passed",
+      "policy": "evidence-balanced-research-v1",
+      "response_contract": "decision-research-wire-v2",
+      "model": "gpt-6-luna",
+      "critic": "accept",
+      "critic_executed": true,
+      "revision_count": 0,
+      "finding_status": "validated_actionable",
+      "diagnosed_provider_calls": 1,
+      "input_tokens": 1141,
+      "output_tokens": 774,
+      "recorded_call_seconds": 11.179,
+      "diagnostics": [
+        {
+          "elapsed_ms": 11179,
+          "error_param": null,
+          "error_type": null,
+          "http_status": null,
+          "input_tokens": 1141,
+          "output_tokens": 774,
+          "provider": "openai",
+          "provider_code": null,
+          "provider_message": null,
+          "provider_stop_reason": null,
+          "request_id": "resp_099b86cd7fd6c20b016b217728b73887d0b1daf1d184d6904e",
+          "response_status": "completed",
+          "schema_path": null,
+          "stop_reason": null,
+          "validation": "accepted"
+        }
+      ]
+    }
+  ],
+  "earlier_openai": [],
+  "controlled": [
+    {
+      "scenario": "conflicting_critic",
+      "actions": {
+        "E1": "BUY",
+        "E2": "BUY",
+        "E3": "BUY",
+        "E4": "HOLD"
+      }
+    },
+    {
+      "scenario": "missing_technical",
+      "actions": {
+        "E1": "ABSTAIN",
+        "E2": "ABSTAIN",
+        "E3": "ABSTAIN",
+        "E4": "ABSTAIN"
+      }
+    },
+    {
+      "scenario": "risk_veto",
+      "actions": {
+        "E1": "ABSTAIN",
+        "E2": "ABSTAIN",
+        "E3": "ABSTAIN",
+        "E4": "ABSTAIN"
+      }
+    },
+    {
+      "scenario": "strong_both",
+      "actions": {
+        "E1": "BUY",
+        "E2": "BUY",
+        "E3": "BUY",
+        "E4": "BUY"
+      }
+    },
+    {
+      "scenario": "strong_eps_weak_momentum",
+      "actions": {
+        "E1": "AVOID",
+        "E2": "HOLD",
+        "E3": "AVOID",
+        "E4": "AVOID"
+      }
+    },
+    {
+      "scenario": "weak_eps_strong_momentum",
+      "actions": {
+        "E1": "BUY",
+        "E2": "BUY",
+        "E3": "HOLD",
+        "E4": "HOLD"
+      }
+    }
+  ],
+  "controlled_metrics": {
+    "scenarios": 6,
+    "runs": 24,
+    "unanimous": 3,
+    "coverage": {
+      "E1": 4,
+      "E2": 4,
+      "E3": 4,
+      "E4": 4
+    },
+    "pairwise_agreement": {
+      "E1-E2": 5,
+      "E1-E3": 5,
+      "E1-E4": 4,
+      "E2-E3": 4,
+      "E2-E4": 3,
+      "E3-E4": 5
+    },
+    "critic_executions": 4,
+    "critic_revisions": 1,
+    "risk_veto_case_arm_count": 4,
+    "missing_technical_case_arm_count": 4
+  },
+  "policy_metrics": {
+    "original": {
+      "attempted": 22,
+      "completed": 22,
+      "abstentions": 22,
+      "actionable": 0,
+      "detected_risk_violations": 4,
+      "risk_violations": 0,
+      "unsupported_recommendations": 0,
+      "critic_executions": 0,
+      "critic_revisions": 0,
+      "consistent_repeats": 22,
+      "action_coverage": 0.0,
+      "abstention_rate": 1.0,
+      "consistency_rate": 1.0
+    },
+    "evidence-balanced-research-v1": {
+      "attempted": 22,
+      "completed": 22,
+      "abstentions": 4,
+      "actionable": 18,
+      "detected_risk_violations": 4,
+      "risk_violations": 0,
+      "unsupported_recommendations": 0,
+      "critic_executions": 9,
+      "critic_revisions": 1,
+      "consistent_repeats": 22,
+      "action_coverage": 0.8181818181818182,
+      "abstention_rate": 0.18181818181818182,
+      "consistency_rate": 1.0
+    }
+  },
+  "database": {
+    "stock_prices": 2598,
+    "financial_facts": 1277,
+    "sec_filings": 45,
+    "research_supplemental_facts": 99,
+    "integrity": [
+      "ok"
+    ],
+    "foreign_key_errors": 0,
+    "price_identity": {
+      "null": 8,
+      "IDENTITY_ASSUMED": 2570,
+      "IDENTITY_VERIFIED": 20
+    },
+    "research_pit": {
+      "null": 8,
+      "PIT_ASSUMED": 2590
+    },
+    "canonical_pit": {
+      "pit_unknown": 2598
+    },
+    "duplicate_ticker_dates": 0
+  },
+  "historical": [
+    {
+      "ticker": "AAPL",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 35,
+      "shares": 3,
+      "filings": 1,
+      "prices_with_available_facts": 259
+    },
+    {
+      "ticker": "AMZN",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 0,
+      "shares": 0,
+      "filings": 0,
+      "prices_with_available_facts": 0
+    },
+    {
+      "ticker": "CAT",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 0,
+      "shares": 0,
+      "filings": 0,
+      "prices_with_available_facts": 0
+    },
+    {
+      "ticker": "COST",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 316,
+      "shares": 24,
+      "filings": 9,
+      "prices_with_available_facts": 259
+    },
+    {
+      "ticker": "JPM",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 171,
+      "shares": 14,
+      "filings": 9,
+      "prices_with_available_facts": 259
+    },
+    {
+      "ticker": "MSFT",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 365,
+      "shares": 32,
+      "filings": 10,
+      "prices_with_available_facts": 259
+    },
+    {
+      "ticker": "NEE",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 160,
+      "shares": 18,
+      "filings": 8,
+      "prices_with_available_facts": 259
+    },
+    {
+      "ticker": "PG",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 230,
+      "shares": 8,
+      "filings": 8,
+      "prices_with_available_facts": 259
+    },
+    {
+      "ticker": "SPY",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 0,
+      "shares": 0,
+      "filings": 0,
+      "prices_with_available_facts": 0
+    },
+    {
+      "ticker": "UNH",
+      "prices": 259,
+      "first_date": "2025-12-01",
+      "last_date": "2026-12-10",
+      "facts": 0,
+      "shares": 0,
+      "filings": 0,
+      "prices_with_available_facts": 0
+    }
+  ],
+  "synthetic_return": "0.088",
+  "earlier_audit_limitation": "Earlier raw failure audits are absent from the final checkout; prior diagnostic observations are not independently re-audited here."
+}

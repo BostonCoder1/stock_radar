@@ -30,6 +30,7 @@ from stock_radar.agents.technical.retrieval import (
     TechnicalPriceRequest,
 )
 from stock_radar.agents.tools.contracts import (
+    ErrorCode,
     PriceArgs,
     Provenance,
     ReadTarget,
@@ -403,14 +404,17 @@ def test_precision_and_replay_are_independent_of_ambient_context() -> None:
     assert first.indicators[-1].pit_status is PitStatus.PIT_UNKNOWN
 
 
+@pytest.mark.local_evidence
 def test_actual_archive_cannot_supply_long_feature_windows() -> None:
     bundle = _run(PriceArgs(DAY - timedelta(days=2), DAY)).bundle
     result = calculate_features(
         (bundle,), (IndicatorId.SMA20, IndicatorId.SMA50, IndicatorId.SMA200)
     )
-    assert len(result.sources) == 1
+    assert bundle.status is CoverageStatus.BLOCKED
+    assert bundle.error is ErrorCode.IDENTITY_UNRESOLVED
+    assert result.sources == ()
     assert all(
-        row.status is IndicatorStatus.INSUFFICIENT_HISTORY
+        row.status is IndicatorStatus.IDENTITY_UNRESOLVED
         for row in result.indicators
     )
 

@@ -92,7 +92,7 @@ def _verify_objects(path: Path) -> None:
         assert db.execute(
             "SELECT count(*) FROM sqlite_master WHERE type='table'"
         ).fetchone() == (10,)
-        assert db.execute("PRAGMA user_version").fetchone() == (3,)
+        assert db.execute("PRAGMA user_version").fetchone() == (4,)
         assert not db.execute(
             "SELECT name FROM sqlite_master WHERE type='view'"
         ).fetchall()

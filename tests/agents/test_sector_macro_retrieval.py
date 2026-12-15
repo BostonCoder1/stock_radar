@@ -14,7 +14,6 @@ from stock_radar.agents.harness.contracts import (
 )
 from stock_radar.agents.harness.evidence import (
     IdentityStatus,
-    PitStatus,
     TargetVerification,
 )
 from stock_radar.agents.sector_macro.retrieval import (
@@ -23,12 +22,16 @@ from stock_radar.agents.sector_macro.retrieval import (
     BroadMarketApproval,
     EvidenceCategory,
     SectorMacroRequest,
-    SectorMacroEvidence,
     SectorMacroRetrieval,
     retrieve_sector_macro,
 )
 from stock_radar.agents.tools import gateway
-from stock_radar.agents.tools.contracts import PriceArgs, ReadRows, ToolId
+from stock_radar.agents.tools.contracts import (
+    PriceArgs,
+    ReadRows,
+    ReadTarget,
+    ToolId,
+)
 from test_technical_retrieval import _price, _source
 from test_tool_gateway import AAPL, DAY, DB, CUTOFF, clock, running
 
@@ -124,7 +127,8 @@ def test_unknown_or_unapproved_benchmark_cannot_read(
     assert result.execution.tool_calls == 0
 
 
-def test_archive_retains_real_partial_spy_evidence(
+@pytest.mark.local_evidence
+def test_archive_spy_without_effective_identity_is_blocked(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(socket.socket, "connect", _forbid)
@@ -132,47 +136,49 @@ def test_archive_retains_real_partial_spy_evidence(
     request = replace(_request(), categories=SectorMacroRequest().categories)
     before = sha256(DB.read_bytes()).digest()
     result = _approved(manifest, target, request)
-    _assert_partial_spy(result.evidence)
+    assert result.evidence.status is AvailabilityStatus.UNAVAILABLE
+    assert (
+        result.evidence.categories[0].reason
+        is AvailabilityReason.IDENTITY_UNVERIFIED
+    )
+    assert result.evidence.proxy is None
+    assert result.evidence.observations == ()
     assert sha256(DB.read_bytes()).digest() == before
 
 
-def _assert_partial_spy(evidence: SectorMacroEvidence) -> None:
-    assert evidence.status is AvailabilityStatus.PARTIAL
-    assert evidence.categories[0].reason is AvailabilityReason.MISSING_SESSIONS
-    assert all(
-        item.status is AvailabilityStatus.UNAVAILABLE
-        for item in evidence.categories[1:]
-    )
-    proxy = evidence.proxy
-    assert proxy is not None and proxy.target.ticker == "SPY"
-    assert proxy.role is Role.SECTOR_MACRO
-    assert len(proxy.coverage.missing_sessions) == 2
-    (row,) = evidence.observations
-    assert row.reference.pit_status is PitStatus.PIT_UNKNOWN
-    assert row.reference.known_at is None and evidence.scope.descriptive_only
-
-
-def test_admitted_but_insufficient_prices_preserve_coverage() -> None:
+@pytest.mark.local_evidence
+def test_spy_without_effective_identity_is_not_read_for_coverage() -> None:
     manifest, target = _scope()
     request = _request(minimum=2)
     result = _approved(manifest, target, request)
     assert result.evidence.status is AvailabilityStatus.UNAVAILABLE
     assert (
         result.evidence.categories[0].reason
-        is AvailabilityReason.INSUFFICIENT_HISTORY
+        is AvailabilityReason.IDENTITY_UNVERIFIED
     )
-    assert len(result.evidence.observations) == 1
+    assert result.evidence.observations == ()
 
 
 def _available_fixture(
     monkeypatch: pytest.MonkeyPatch, *, future: bool = False
 ) -> None:
+    _bind_spy_identity(monkeypatch)
     row = replace(_price(DAY), ticker="SPY", exchange="ARCX", security_id=SPY)
     source = _source(
         "spy", CUTOFF + timedelta(seconds=1) if future else CUTOFF
     )
     response = ReadRows((row,), (source,), (DAY,))
     monkeypatch.setattr(gateway, "_read_tool", lambda *args: response)
+
+
+def _bind_spy_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        gateway,
+        "verified_target",
+        lambda database, target: ReadTarget(
+            CIK, SPY, "SPY", "ARCX", DAY, "fixture-spy-binding"
+        ),
+    )
 
 
 def test_verified_historical_proxy_is_available_and_reproducible(
@@ -205,6 +211,7 @@ def test_historical_unknown_or_future_evidence_is_excluded(
     monkeypatch: pytest.MonkeyPatch,
     future_evidence: bool,
 ) -> None:
+    _bind_spy_identity(monkeypatch)
     if future_evidence:
         _available_fixture(monkeypatch, future=True)
     manifest, target = _scope(True)
@@ -310,6 +317,7 @@ def test_equity_receipt_cannot_be_substituted_for_spy() -> None:
 def test_competing_revisions_are_excluded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    _bind_spy_identity(monkeypatch)
     manifest, target = _scope(True)
     price = replace(
         _price(DAY), ticker="SPY", exchange="ARCX", security_id=SPY

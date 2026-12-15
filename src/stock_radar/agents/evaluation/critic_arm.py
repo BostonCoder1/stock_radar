@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from time import monotonic_ns
 from typing import Callable
 
+from stock_radar.agents.decision import research_policy
 from stock_radar.agents.critic.interpretation import (
     interpret_critic,
     CriticInterpretation,
@@ -23,6 +24,7 @@ from stock_radar.agents.decision.interpretation import (
     DecisionInterpretation,
     DecisionRevisionTicket,
 )
+from stock_radar.agents.decision.validation import LEGACY_PROMPT_ID
 from stock_radar.agents.decision.synthesis import SpecialistHandoff
 from stock_radar.agents.harness.contracts import (
     ContractError,
@@ -75,7 +77,11 @@ def run_critic_arm(
     runtime = ResearchExecution(
         Experiment.E4, clock, cancelled, tickets.append
     )
-    handoffs, original = execute_research(research, model, runtime)
+    decision_request = replace(
+        research,
+        config=replace(research.config, prompt_id=original_manifest.prompt_id),
+    )
+    handoffs, original = execute_research(decision_request, model, runtime)
     review = _review(request, original, critic_manifest, critic, runtime)
     revision = revise_decision(
         CriticRevisionRequest(original, review),
@@ -120,7 +126,7 @@ def _paired_manifest(research: MultiAgentRequest) -> RunManifest:
         max_critic_revisions=0,
     )
     if (
-        e4.prompt_id != LEGACY_PROMPT_ID
+        e4.prompt_id not in (LEGACY_PROMPT_ID, research_policy.PROMPT_ID)
         or replace(
             e4, request=e3.request, policy=policy, prompt_id=e3.prompt_id
         )

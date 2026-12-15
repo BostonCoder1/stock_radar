@@ -596,6 +596,7 @@ def test_output_record_cap_is_explicit(
     assert not output.bundle.facts and not output.bundle.filings
 
 
+@pytest.mark.local_evidence
 def test_msft_archive_and_strict_history_leave_database_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -615,6 +616,6 @@ def test_msft_archive_and_strict_history_leave_database_unchanged(
     assert any(link.filing_evidence_id for link in archive.bundle.links)
     assert archive.execution.result.proposal is None
     strict = _run(_query(Concept.ASSETS), historical=True)
-    assert strict.bundle.status is RetrievalStatus.PIT_INELIGIBLE
+    assert strict.bundle.status is RetrievalStatus.IDENTITY_UNRESOLVED
     assert not strict.bundle.facts and not strict.execution.result.references
     assert sha256(DB.read_bytes()).hexdigest() == before

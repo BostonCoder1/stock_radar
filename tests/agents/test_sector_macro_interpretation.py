@@ -246,6 +246,7 @@ def test_partial_history_uses_only_the_available_comparison(
     assert "volatility_spread20.insufficient_history" in finding.warnings
 
 
+@pytest.mark.local_evidence
 def test_production_coverage_abstains_without_touching_model() -> None:
     window = PriceArgs(DAY - timedelta(days=2), DAY)
     target, proxy = fixture._retrieve_target(
@@ -257,7 +258,7 @@ def test_production_coverage_abstains_without_touching_model() -> None:
         result.execution.result.stop_reason is StopReason.EVIDENCE_UNAVAILABLE
     )
     assert all(
-        row.reason is ContextReason.MISSING_SESSIONS
+        row.reason is ContextReason.PROXY_UNAVAILABLE
         for row in result.context.features
     )
     assert not model.calls and not result.citations

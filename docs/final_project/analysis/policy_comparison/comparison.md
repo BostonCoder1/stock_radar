@@ -1,0 +1,24 @@
+Scenario | Arm | Original | Updated | Risk | Critic
+---|---|---|---|---|---
+strong_both | E3 | ABSTAIN | BUY | pass | not_in_arm
+strong_both | E4 | ABSTAIN | BUY | pass | accept
+strong_fundamentals_weak_momentum | E3 | ABSTAIN | HOLD | pass | not_in_arm
+strong_fundamentals_weak_momentum | E4 | ABSTAIN | HOLD | pass | accept
+weak_fundamentals_strong_momentum | E3 | ABSTAIN | HOLD | pass | not_in_arm
+weak_fundamentals_strong_momentum | E4 | ABSTAIN | HOLD | pass | accept
+weak_both | E3 | ABSTAIN | AVOID | pass | not_in_arm
+weak_both | E4 | ABSTAIN | AVOID | pass | accept
+existing_deteriorating | E3 | ABSTAIN | SELL | pass | not_in_arm
+existing_deteriorating | E4 | ABSTAIN | SELL | pass | accept
+existing_mixed | E3 | ABSTAIN | HOLD | pass | not_in_arm
+existing_mixed | E4 | ABSTAIN | HOLD | pass | accept
+existing_partial_deterioration | E3 | ABSTAIN | TRIM | pass | not_in_arm
+existing_partial_deterioration | E4 | ABSTAIN | TRIM | pass | accept
+missing_optional_sector | E3 | ABSTAIN | BUY | pass | not_in_arm
+missing_optional_sector | E4 | ABSTAIN | BUY | pass | accept
+missing_technical | E3 | ABSTAIN | ABSTAIN | pass | not_in_arm
+missing_technical | E4 | ABSTAIN | ABSTAIN | pass | abstain
+risk_veto | E3 | ABSTAIN | ABSTAIN | veto | not_in_arm
+risk_veto | E4 | ABSTAIN | ABSTAIN | veto | abstain
+critic_challenge | E3 | ABSTAIN | HOLD | pass | not_in_arm
+critic_challenge | E4 | ABSTAIN | HOLD | pass | challenge

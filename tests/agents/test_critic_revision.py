@@ -60,6 +60,10 @@ class _RevisionModel(DecisionModel):
         feedback = payload["revision_feedback"]
         assert feedback["issues"] and feedback["original_proposal"]["dissent"]
         reply = _reply(payload, self.defect)
+        if self.defect == "text":
+            reply["claims"][0]["text"] += " with unsupported value 99.1"
+        if self.defect == "context":
+            reply["scope"]["context"] = "invented-context"
         if self.defect == "erase":
             for row in reply["claims"]:
                 if row["stance"] == "dissent":
@@ -118,7 +122,9 @@ def test_supported_challenge_reuses_original_scope_and_passes_both_gates(
     _assert_revision(result, original)
     assert original.execution.result.to_json() == old
     assert len(model.calls) == 1
-    assert model.calls[0].config == _CONFIG
+    assert model.calls[0].config == replace(
+        _CONFIG, prompt_id=LEGACY_PROMPT_ID
+    )
 
 
 def _assert_revision(

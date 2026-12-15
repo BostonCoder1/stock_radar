@@ -79,7 +79,7 @@ ROSTER = {
 ISSUERS = dict(
     zip(
         "AAPL AMZN CAT COST JPM MSFT NEE PG UNH".split(),
-        "0000320193 0001018724 0000909832 0000018230 0000019617 0000789019 0000753308 0000080424 0000731766".split(),
+        "0000320193 0001018724 0000018230 0000909832 0000019617 0000789019 0000753308 0000080424 0000731766".split(),
         strict=True,
     )
 )
@@ -571,7 +571,7 @@ def _fixture_timestamp(day: date) -> datetime:
 def _dry_run(path: Path) -> None:
     day = date(2026, 12, 10)
     now = datetime(2026, 12, 11, 6, tzinfo=timezone.utc)
-    inputs = _inputs(now, path / "raw.sqlite", 11, day, 5, start=day)
+    inputs = _dry_inputs(path, day, now)
     plan = daily.plan_daily(inputs)
     config = ProviderConfig(
         Provider.MASSIVE, 5, api_key="fixture", max_attempts=1
@@ -586,6 +586,41 @@ def _dry_run(path: Path) -> None:
     _dry_replay(path, inputs, result, day)
 
 
+def _dry_inputs(path: Path, day: date, now: datetime) -> daily.DailyInputs:
+    """Build a one-session synthetic demo, never historical calendar proof."""
+    folder = path / "synthetic-calendar"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def artifact(name: str, body: str) -> CalendarArtifact:
+        file = folder / name
+        file.write_text(body, encoding="utf-8")
+        return CalendarArtifact(file, sha256(file.read_bytes()).hexdigest())
+
+    dates = artifact("sessions.txt", f"{day}\n")
+    exceptions = artifact(
+        "exceptions.csv", "session_date,status,regular_close_eastern\n"
+    )
+    targets: list[daily.DailyTarget] = []
+    for mic, symbols in ROSTER.items():
+        host = "www.nasdaqtrader.com" if mic == "XNAS" else "www.nyse.com"
+        sources = artifact(
+            f"{mic}-sources.tsv",
+            "source_url\tclassification\n"
+            f"https://{host}/SYNTHETIC_OFFLINE_FIXTURE\tsynthetic_not_verified\n",
+        )
+        calendar = CalendarApproval(
+            mic, "synthetic-offline-v1", day, day, dates, exceptions, sources
+        )
+        targets.extend(
+            daily.DailyTarget(PriceScope(symbol, mic, day, day), calendar)
+            for symbol in symbols.split()
+        )
+    policy = PlanningPolicy(now, day, day, day, 11, 11)
+    return daily.DailyInputs(
+        tuple(targets), policy, path / "raw.sqlite", 5, single_session=True
+    )
+
+
 def _dry_replay(
     path: Path, inputs: daily.DailyInputs, result: daily.DailyResult, day: date
 ) -> None:
@@ -597,6 +632,7 @@ def _dry_replay(
     _replay(replay, database, (assertion,))
     _emit(
         dict(
+            label="SYNTHETIC_OFFLINE_INGESTION_DEMO",
             mocked_attempts=result.http_attempts,
             missing_after=len(replay.work),
             outcomes=[r.status for r in result.results],
@@ -961,8 +997,8 @@ def _report_execution(result: daily.DailyResult) -> None:
     _emit(dict(http_attempts=result.http_attempts, outcomes=outcomes))
 
 
-def main() -> int:
-    args = _parser().parse_args()
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
     try:
         if args.mode == "dry-run":
             with TemporaryDirectory(prefix="stock-radar-dry-run-") as path:

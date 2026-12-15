@@ -1,6 +1,7 @@
 """Project operational metadata onto the fields safe to retain."""
 
 from dataclasses import replace
+from typing import Any, Iterator
 import re
 from urllib.parse import urlsplit
 
@@ -116,3 +117,13 @@ def _safe_header_value(name: str, value: str) -> str | None:
     if name == "retry-after" and _HTTP_DATE.fullmatch(value):
         return value
     return None
+
+
+def iter_source_objects(value: object) -> Iterator[dict[str, Any]]:
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from iter_source_objects(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_source_objects(child)

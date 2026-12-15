@@ -24,6 +24,7 @@ from stock_radar.agents.harness.state import RunResult, RunState, StopReason
 from stock_radar.agents.risk.contracts import RiskRule, RiskStatus
 from stock_radar.agents.tools.contracts import canonical_json, fingerprint
 
+from . import research_policy
 from .explanation import DecisionExplanation, ExplanationEvidence, explain
 from .synthesis import (
     DecisionEvidenceBundle,
@@ -110,6 +111,13 @@ class ValidatedDecisionFinding:
 
     def to_json(self) -> str:
         return canonical_json(asdict(self))
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchDecisionFinding(ValidatedDecisionFinding):
+    """Extra research fields exist only on the opt-in policy's artifacts."""
+
+    reasoning: research_policy.ResearchReasoning | None = None
 
 
 def build_context(
@@ -267,6 +275,8 @@ def _derived_alias(
 
 
 def permitted_actions(context: DecisionContext) -> tuple[Action, ...]:
+    if context.scope.prompt == research_policy.PROMPT_ID:
+        return research_policy.actions(context)
     assessment = context.bundle.risk_assessment
     assert assessment is not None
     if context.portfolio:
@@ -292,6 +302,10 @@ def validate_decision(
 ) -> ValidatedDecisionFinding:
     """Validate a reply against the trusted, live-run Decision context."""
     _authorize_historical(context.bundle)
+    research_data = None
+    if context.scope.prompt == research_policy.PROMPT_ID:
+        reply, research_data = research_policy.parse_reply(reply)
+        research_policy.validate_context_fields(research_data, context)
     action, claims, reason = _reply(reply, context)
     status = DecisionValidationStatus.ABSTAIN
     proposal = None
@@ -311,15 +325,32 @@ def validate_decision(
         ),
         model_reason=reason,
     )
+    if research_data is not None:
+        result = ResearchDecisionFinding(
+            status,
+            readiness_digest,
+            proposal,
+            claims,
+            context_digest=context.scope.context,
+            prompt_digest=prompt_digest,
+            limitations=context.missing,
+            version=research_policy.VERSION,
+            model_reason=reason,
+            reasoning=research_policy.reasoning(
+                research_data, context, claims
+            ),
+        )
     return seal_finding(result)
 
 
 def _reply(
     reply: str, context: DecisionContext
 ) -> tuple[Action, tuple[DecisionClaim, ...], str | None]:
-    if context.scope.prompt == PROMPT_ID:
+    if context.scope.prompt in (PROMPT_ID, research_policy.PROMPT_ID):
         action, raw_claims, reason = _parse_compact_reply(
-            reply, permitted_actions(context)
+            reply,
+            permitted_actions(context),
+            research=context.scope.prompt == research_policy.PROMPT_ID,
         )
         return action, _compact_claims(raw_claims, context.options), reason
     action, claims = parse_scoped_reply(
@@ -333,7 +364,7 @@ def _reply(
 
 
 def _parse_compact_reply(
-    reply: str, actions: tuple[Action, ...]
+    reply: str, actions: tuple[Action, ...], *, research: bool = False
 ) -> tuple[Action, object, str]:
     data = strict_json(reply)
     if type(data) is not dict or data.keys() != {"action", "reason", "claims"}:
@@ -341,7 +372,15 @@ def _parse_compact_reply(
     label, reason = data["action"], data["reason"]
     if type(label) is not str or label not in actions:
         raise InferenceError(StopReason.INVALID_EVIDENCE)
-    if not _concise_reason(reason):
+    if (
+        not (
+            isinstance(reason, str)
+            and bool(reason.strip())
+            and 1 <= len(reason) <= 300
+        )
+        if research
+        else not _concise_reason(reason)
+    ):
         raise InferenceError(StopReason.MALFORMED_RESULT)
     return Action(label), data["claims"], reason
 
@@ -564,3 +603,31 @@ def published_explanation(
     if finding.model_reason:
         explanation = replace(explanation, primary_reason=finding.model_reason)
     return explanation
+
+
+def verify_policy_reasoning(
+    context: DecisionContext, finding: ValidatedDecisionFinding
+) -> None:
+    """Bind opt-in reasoning to the same claims when a Critic rereads it."""
+    if context.scope.prompt != research_policy.PROMPT_ID:
+        if finding.version == research_policy.VERSION:
+            raise InferenceError(StopReason.INVALID_EVIDENCE)
+        return
+    if (
+        not isinstance(finding, ResearchDecisionFinding)
+        or finding.reasoning is None
+        or finding.version != research_policy.VERSION
+    ):
+        raise InferenceError(StopReason.INVALID_EVIDENCE)
+    if (
+        research_policy.reasoning(
+            {
+                k: list(v) if isinstance(v, tuple) else v
+                for k, v in asdict(finding.reasoning).items()
+            },
+            context,
+            finding.claims,
+        )
+        != finding.reasoning
+    ):
+        raise InferenceError(StopReason.INVALID_EVIDENCE)

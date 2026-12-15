@@ -7,6 +7,8 @@ from functools import partial
 from time import monotonic_ns
 from typing import Callable
 
+from stock_radar.agents.decision import research_policy
+from stock_radar.agents.decision.validation import ResearchDecisionFinding
 from stock_radar.agents.harness.contracts import Role, RunManifest
 from stock_radar.agents.harness.evidence import (
     AgentFinding,
@@ -314,6 +316,15 @@ def _model_request(data: _ReviewInput, config: ModelConfig) -> ModelRequest:
         "Do not infer missing data, invent evidence or change policy or action. "
         "Return only the requested JSON.\n"
     )
+    if isinstance(data.context.finding, ResearchDecisionFinding):
+        prompt = prompt.rstrip("\n") + (
+            " This is evidence-balanced-research-v1. Inspect the supplied "
+            "research reasoning for unsupported conclusions, opposing evidence, "
+            "risk inconsistency, excessive conviction and missing material "
+            "evidence. Missing optional context alone is not mandatory evidence "
+            "failure; do not excuse a material limitation just because it was "
+            "disclosed. Choose only existing grounded challenge options.\n"
+        )
     return ModelRequest(
         config, prompt + canonical_json(_payload(data)), _schema(data)
     )
@@ -324,6 +335,19 @@ def _payload(data: _ReviewInput) -> dict[str, object]:
     proposal, risk = context.finding.proposal, context.evidence.risk_assessment
     assert proposal is not None and risk is not None
     return {
+        **(
+            {
+                "decision_policy": research_policy.POLICY_ID,
+                "decision_reason": context.finding.model_reason,
+                "research_reasoning": (
+                    asdict(context.finding.reasoning)
+                    if context.finding.reasoning
+                    else None
+                ),
+            }
+            if isinstance(context.finding, ResearchDecisionFinding)
+            else {}
+        ),
         "scope": asdict(data.scope),
         "cutoff": context.evidence.scope.cutoff,
         "action": proposal.action,

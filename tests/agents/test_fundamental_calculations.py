@@ -726,6 +726,7 @@ def _msft_analysis(strict: bool) -> DerivedFinancialMetric:
     )
 
 
+@pytest.mark.local_evidence
 def test_real_msft_archive_and_strict_history(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -746,7 +747,7 @@ def test_real_msft_archive_and_strict_history(
         _MSFT_PRIOR,
     ]
     strict = _msft_analysis(True)
-    assert strict.status is MetricStatus.PIT_INELIGIBLE
+    assert strict.status is MetricStatus.IDENTITY_UNRESOLVED
     assert strict.amount is None
     assert sha256(database.read_bytes()).hexdigest() == before
 
