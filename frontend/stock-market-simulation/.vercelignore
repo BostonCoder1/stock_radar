@@ -1,0 +1,19 @@
+# Keep local credentials, state, and generated files out of CLI uploads.
+.env
+.env.*
+!.env.example
+.local-only/
+.vercel/
+.git/
+node_modules/
+.next/
+.audit-artifacts/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+*.tsbuildinfo
+*.sqlite
+*.sqlite-*
+*.db
+control.token

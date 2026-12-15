@@ -1,5 +1,6 @@
 'use client';
 
+import { hostedDemo } from '@/config/env';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Card, Field, Input, Section as SectionHeading, Select, Tag } from '@/components/ui/primitives';
 import { tradingRequest, type Activity, type BotConfig, type BotStatus, type PaperOrder } from '@/services/tradingApi';
@@ -26,7 +27,7 @@ export default function AutonomousTradingPage() {
   const [status, setStatus] = useState<BotStatus | null>(null);
   const [orders, setOrders] = useState<PaperOrder[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
-  const [form, setForm] = useState<Record<string, string>>(initial);
+  const [form, setForm] = useState<Record<string, string>>(hostedDemo ? { ...initial, mode: 'controlled', tickers: 'DEMO' } : initial);
   const [review, setReview] = useState<{ configuration: BotConfig; review_nonce: string } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +44,13 @@ export default function AutonomousTradingPage() {
     polling.current = true;
     const id = ++requestId.current;
     try {
+      if (hostedDemo) {
+        const tick = await tradingRequest<{ status: BotStatus; orders: PaperOrder[]; activity: Activity[] }>(token, '/tick', 'POST');
+        if (id !== requestId.current) return;
+        setStatus(tick.status); setOrders(tick.orders); setActivity(tick.activity);
+        setLastConfirmed(new Date().toISOString()); setError('');
+        return;
+      }
       const [next, history, events] = await Promise.all([
         tradingRequest<BotStatus>(token, '/status'),
         tradingRequest<{ orders: PaperOrder[] }>(token, '/orders'),
@@ -61,6 +69,16 @@ export default function AutonomousTradingPage() {
     void refresh(); const timer = setInterval(() => void refresh(), 2000);
     return () => { clearInterval(timer); requestId.current += 1; };
   }, [connected, refresh]);
+
+  const connectDemo = async () => {
+    setBusy(true);
+    try {
+      const session = await tradingRequest<{ token: string }>('', '/session', 'POST');
+      setToken(session.token); setConnected(true); setReview(null); setConfirmed(false);
+      setStatus(null); setOrders([]); setActivity([]); setMessage(''); setError('');
+    } catch { setError('Could not create a temporary demo session.'); }
+    finally { setBusy(false); }
+  };
 
   const control = async (command: string) => {
     const emergency = command === 'kill';
@@ -123,12 +141,15 @@ export default function AutonomousTradingPage() {
         {killing ? 'Awaiting backend shutdown…' : 'EMERGENCY KILL SWITCH'}
       </button>
     </div>
-    <p className="text-ink-muted">Disabled until you review a configuration and authorize it. The backend retains the kill switch after refresh or restart. Killing stops future orders; it does not sell existing positions.</p>
+    {hostedDemo ? <Card className="grid gap-3 p-4">
+      <p>Each demo uses synthetic data and virtual cash. Keep this page open for updates. The session ends after 30 minutes, on refresh, or when the server instance changes. Choose up to 10 cycles.</p>
+      <Button disabled={busy || (connected && !error)} onClick={() => void connectDemo()}>{connected && !error ? 'Demo connected' : 'Connect to temporary demo'}</Button>
+    </Card> : <><p className="text-ink-muted">Disabled until you review a configuration and authorize it. The backend retains the kill switch after refresh or restart. Killing stops future orders; it does not sell existing positions.</p>
     <Card className="p-4"><div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <Field label="Local control token (not an OpenAI key)"><Input type="password" value={token} autoComplete="off" onChange={e => { requestId.current += 1; setToken(e.target.value); setConnected(false); setStatus(null); setLastConfirmed(null); }} /></Field>
       <Button onClick={() => { setConnected(true); void refresh(); }} disabled={!token}>Connect to bot controls</Button>
-    </div><p className="mt-3 text-sm text-ink-muted">For local development, enter agentictrade. The generated token in .local-only/trading/control.token also works. The token stays in this page&apos;s memory. Keep the backend bound to loopback.</p></Card>
-    {error && <div role="alert" className="rounded-lg border border-red-500 p-4 text-red-500">{error} Displayed values may be stale. A failed request does not confirm shutdown. Local fallback: <code>make bot-kill</code>.</div>}
+    </div><p className="mt-3 text-sm text-ink-muted">For local development, enter agentictrade. The generated token in .local-only/trading/control.token also works. The token stays in this page&apos;s memory. Keep the backend bound to loopback.</p></Card></>}
+    {error && <div role="alert" className="rounded-lg border border-red-500 p-4 text-red-500">{error} Displayed values may be stale. A failed request does not confirm shutdown. {!hostedDemo && <>Local fallback: <code>make bot-kill</code>.</>}</div>}
     {message && <div role="status" className="rounded-lg border border-line p-4">{message}</div>}
     <Section title="Bot status"><Card className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
       <div>State: <Tag>{status?.state ?? 'UNCONFIRMED'}</Tag></div><div>Mode: {status?.config?.mode ?? 'Not configured'}</div>
@@ -146,13 +167,13 @@ export default function AutonomousTradingPage() {
     <Section title="Review configuration"><p className="mb-3 text-ink-muted">Enter your own paper limits, or load the explicitly synthetic demo. Fractions use 0.20 for 20%. No production financial settings are preselected.</p>
       <Button onClick={loadDemo} disabled={busy}>Load public DEMO configuration</Button>
       <form className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" onSubmit={event => { event.preventDefault(); void reviewConfiguration(); }}>
-        <Field label="Data mode"><Select value={form.mode} onChange={e => update('mode', e.target.value)}><option value="controlled">Controlled synthetic DEMO</option><option value="historical">Historical paper replay (assumed PIT)</option><option value="paper">Stored market observations (verified and fresh only)</option></Select></Field>
+        <Field label="Data mode"><Select disabled={hostedDemo} value={form.mode} onChange={e => update('mode', e.target.value)}><option value="controlled">Controlled synthetic DEMO</option><option value="historical">Historical paper replay (assumed PIT)</option><option value="paper">Stored market observations (verified and fresh only)</option></Select></Field>
         <Field label="Selected tickers (comma separated)"><Input required value={form.tickers ?? ''} onChange={e => update('tickers', e.target.value)} /></Field>
         <Field label="Paper portfolio name"><Input required value={form.portfolio ?? ''} onChange={e => update('portfolio', e.target.value)} /></Field>
         {fields.map(([key, label]) => <Field key={key} label={label}><Input required type="number" min="0" step={integerFields.has(key) ? '1' : 'any'} value={form[key] ?? ''} onChange={e => update(key, e.target.value)} /></Field>)}
         <Field label="Agent architecture"><Select value={form.architecture} onChange={e => update('architecture', e.target.value)}>{['E1','E2','E3','E4'].map(a => <option key={a}>{a}</option>)}</Select></Field>
         <Field label="Decision policy"><Select value="historical-research-v1" onChange={e => update('decision_policy', e.target.value)}><option>historical-research-v1</option></Select></Field>
-        <Field label="Model execution"><Select value={form.model_mode} onChange={e => update('model_mode', e.target.value)}><option value="scripted">Offline scripted interpreter</option><option value="ollama">Local Ollama (explicit model required)</option></Select></Field>
+        <Field label="Model execution"><Select disabled={hostedDemo} value={form.model_mode} onChange={e => update('model_mode', e.target.value)}><option value="scripted">Offline scripted interpreter</option><option value="ollama">Local Ollama (explicit model required)</option></Select></Field>
         {form.model_mode === 'ollama' && <Field label="Local model identifier"><Input value={form.model ?? ''} onChange={e => update('model', e.target.value)} placeholder="model:tag" /></Field>}
         <Field label="Session expiration (ISO timestamp with Z or UTC offset)"><Input required value={form.expires_at ?? ''} onChange={e => update('expires_at', e.target.value)} placeholder="2026-12-16T18:00:00Z" /></Field>
         <Field label="Trading-session start (UTC)"><Input required type="time" step="1" value={form.session_start_utc} onChange={e => update('session_start_utc', e.target.value)} /></Field>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TradingViewChart } from '@/components/charts/TradingViewChart';
 import { HistoricalPriceChart } from '@/components/charts/HistoricalPriceChart';
-import { FEE_RATE } from '@/config/env';
+import { FEE_RATE, hostedDemo } from '@/config/env';
 import { applyOrder, emptyLedger, parseLedger, STORAGE_KEY, type Ledger } from '@/lib/paperLedger';
 import { LoadingNotice } from '@/components/research/AsyncNotice';
 import { Card, Field, Section, Select, Tag } from '@/components/ui/primitives';
@@ -55,6 +55,7 @@ export function PaperPortfolioWorkspace({ view }: { view: 'trade' | 'portfolio' 
   };
 
   const latest = prices[prices.length - 1];
+  const symbols = hostedDemo && !stocks.length ? ['AAPL', 'MSFT', 'NVDA', 'AMZN'] : stocks.map((stock) => stock.ticker);
   const selectedPosition = ledger.positions.find((position) => position.ticker === ticker);
   const invested = useMemo(() => ledger.positions.reduce((total, position) => total + position.shares * position.average_cost, 0), [ledger.positions]);
   const transact = (side: 'BUY' | 'SELL') => {
@@ -67,7 +68,7 @@ export function PaperPortfolioWorkspace({ view }: { view: 'trade' | 'portfolio' 
       return;
     }
     try {
-      if (!loaded || priceLoading || storageError || !stocks.some((stock) => stock.ticker === ticker)) throw new Error('Wait for a supported security and valid browser storage before recording an order.');
+      if (!loaded || priceLoading || storageError || !symbols.includes(ticker)) throw new Error('Wait for a supported security and valid browser storage before recording an order.');
       const next = applyOrder(ledger, ticker, side, quantity, price, FEE_RATE);
       if (!persist(next)) return;
       setLedger(next);
@@ -92,13 +93,13 @@ export function PaperPortfolioWorkspace({ view }: { view: 'trade' | 'portfolio' 
 
   return <>
     <Section title="Paper trading" action={<Tag>Virtual balance: ${ledger.cash.toLocaleString(undefined, { minimumFractionDigits: 2 })}</Tag>} />
-    <p className="mb-4 text-base text-ink-muted">Choose a security in the ingested database, review the TradingView chart, and record a virtual order. The editable fill price starts at the latest stored close when available; it is not a live quote. The embedded chart does not provide prices to the portfolio.</p>
+    <p className="mb-4 text-base text-ink-muted">{hostedDemo ? 'Enter your own virtual fill price. Demo symbols have no stored prices. This browser keeps the simulated portfolio.' : 'Choose a security in the ingested database, review the TradingView chart, and record a virtual order. The editable fill price starts at the latest stored close when available; it is not a live quote. The embedded chart does not provide prices to the portfolio.'}</p>
     <Card className="mb-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] xl:items-end">
-        <Field label="Database security" htmlFor="paper-ticker"><Select id="paper-ticker" value={ticker} disabled={!stocks.length} onChange={(event) => { setPrices([]); setFillPrice(''); setError(null); setNotice(null); setPriceLoading(true); setTicker(event.target.value); }}>{!stocks.length && <option value={ticker}>No stored securities available</option>}{stocks.map((stock) => <option key={stock.ticker} value={stock.ticker}>{stock.ticker} · {stock.price_rows} stored bars</option>)}</Select></Field>
+        <Field label={hostedDemo ? 'Paper symbol' : 'Database security'} htmlFor="paper-ticker"><Select id="paper-ticker" value={ticker} disabled={!symbols.length} onChange={(event) => { setPrices([]); setFillPrice(''); setError(null); setNotice(null); setPriceLoading(stocks.length > 0); setTicker(event.target.value); }}>{!symbols.length && <option value={ticker}>No stored securities available</option>}{hostedDemo && !stocks.length && symbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}{stocks.map((stock) => <option key={stock.ticker} value={stock.ticker}>{stock.ticker} · {stock.price_rows} stored bars</option>)}</Select></Field>
         <Field label="Shares" htmlFor="paper-shares"><input className="w-full rounded-md border border-line-strong bg-surface px-3 py-2" id="paper-shares" inputMode="numeric" value={shares} onChange={(event) => setShares(event.target.value)} /></Field>
         <Field label="Virtual fill price (USD)" htmlFor="paper-price"><input className="w-full rounded-md border border-line-strong bg-surface px-3 py-2" id="paper-price" inputMode="decimal" value={fillPrice} onChange={(event) => setFillPrice(event.target.value)} /></Field>
-        <button className="rounded-md bg-brand px-5 py-2.5 font-semibold text-brand-fg" disabled={!loaded || priceLoading || !stocks.length || !!storageError} onClick={() => transact('BUY')}>Buy virtually</button>
+        <button className="rounded-md bg-brand px-5 py-2.5 font-semibold text-brand-fg" disabled={!loaded || priceLoading || !symbols.length || !!storageError} onClick={() => transact('BUY')}>Buy virtually</button>
         <button className="rounded-md border border-line-strong px-5 py-2.5 font-semibold text-ink" onClick={() => transact('SELL')} disabled={!selectedPosition || priceLoading || !!storageError}>Sell virtually</button>
       </div>
       <p className="mt-3 text-xs text-ink-muted">{priceLoading ? 'Loading selected history… ' : ''}Latest stored close: {latest ? `$${Number(latest.close).toFixed(2)} on ${latest.session_date}` : 'unavailable'} · PIT status: {latest?.pit_status ?? 'unknown'}</p>

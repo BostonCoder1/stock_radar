@@ -59,6 +59,7 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_HOSTED_DEMO: String(upstream.hostname === 'stock-radar-api-one.vercel.app') },
   poweredByHeader: false,
   // Pin the project root (a stray lockfile in the home folder otherwise confuses Next's root detection).
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),

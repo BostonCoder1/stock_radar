@@ -36,3 +36,5 @@ export const TRADINGVIEW_SYMBOLS: Record<string, string> = {
   UNH: 'NYSE:UNH',
   XOM: 'NYSE:XOM',
 };
+
+export const hostedDemo = process.env.NEXT_PUBLIC_HOSTED_DEMO === 'true';

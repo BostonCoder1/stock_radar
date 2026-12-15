@@ -1,4 +1,5 @@
 'use client';
+import { hostedDemo } from '@/config/env';
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, Input, Section, Select, Tag } from '@/components/ui/primitives';
 import { ErrorNotice } from '@/components/research/AsyncNotice';
@@ -48,7 +49,8 @@ export default function AgentAnalysisPage() {
         setHistorical(response);
       } else {
         const accepted = await stockRadarApi.startRun({ ...form, ticker: 'AAPL' });
-        setRunId(accepted.run_id);
+        if ('result' in accepted) setRun(accepted as ResearchRun);
+        else setRunId(accepted.run_id);
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Execution could not start.'); }
     finally { setBusy(false); }
@@ -60,14 +62,14 @@ export default function AgentAnalysisPage() {
   const status = workflow === 'historical' ? historical?.status : run?.status;
   return <>
     <Card title="Run a Stock Radar workflow"><fieldset disabled={running} className="min-w-0"><legend className="sr-only">Workflow configuration</legend>
-      <Field label="Evidence workflow" htmlFor="workflow"><Select id="workflow" value={workflow} onChange={(e) => { resetResult(); setWorkflow(e.target.value as typeof workflow); setForm((current) => ({ ...current, mode: 'fixture', model: undefined })); }}><option value="controlled">Controlled synthetic scenario</option><option value="historical">Historical research with stored observations</option></Select></Field>
+      <Field label="Evidence workflow" htmlFor="workflow"><Select id="workflow" disabled={hostedDemo} value={workflow} onChange={(e) => { resetResult(); setWorkflow(e.target.value as typeof workflow); setForm((current) => ({ ...current, mode: 'fixture', model: undefined })); }}><option value="controlled">Controlled synthetic scenario</option><option value="historical">Historical research with stored observations</option></Select></Field>
       <p className="mb-4 text-base text-ink-muted">{workflow === 'controlled' ? 'These fixed AAPL fixture inputs are independent of the stock selected on the Research page. Fixture inference is scripted; E1 remains deterministic. No private database is required.' : 'The backend selects actual stored observations at the UTC cutoff. Strict mode may abstain. Research-assumed PIT requires explicit opt-in and never upgrades strict certification. Historical runs are returned directly and are not saved in process-local Execution History.'}</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Field label={workflow === 'controlled' ? 'Fixed scenario security' : 'Stored security'} htmlFor="run-ticker"><Select id="run-ticker" disabled={workflow === 'controlled' || universe.loading || !universe.data?.length} value={workflow === 'controlled' ? 'AAPL' : ticker} onChange={(e) => { resetResult(); setTicker(e.target.value); }}>{workflow === 'controlled' ? <option>AAPL</option> : !universe.data?.length ? <option value={ticker}>{universe.loading ? 'Loading…' : 'No stored securities'}</option> : universe.data.map((stock) => <option key={stock.ticker}>{stock.ticker}</option>)}</Select></Field>
         <Field label="Architecture" htmlFor="run-arm"><Select id="run-arm" value={form.experiment} onChange={(e) => update('experiment', e.target.value)}>{['E1', 'E2', 'E3', 'E4'].map((arm) => <option key={arm}>{arm}</option>)}</Select></Field>
         {workflow === 'controlled' ? <Field label="Scenario" htmlFor="run-scenario"><Select id="run-scenario" value={form.scenario} onChange={(e) => update('scenario', e.target.value)}><option value="accept">Acceptance</option>{form.experiment === 'E4' && <>{form.decision_policy !== 'research-v1' && <option value="critic_inconclusive">Critic review: inconclusive</option>}<option value="critic_challenge">Critic challenge and revision</option></>}</Select></Field> : <Field label="Decision cutoff (UTC)" htmlFor="run-cutoff"><Input id="run-cutoff" type="datetime-local" value={cutoff} onChange={(e) => { resetResult(); setCutoff(e.target.value); }} /></Field>}
         {workflow === 'controlled' && ['E3', 'E4'].includes(form.experiment) && <Field label="Decision policy" htmlFor="decision-policy"><Select id="decision-policy" value={form.decision_policy ?? 'original'} onChange={(e) => { update('decision_policy', e.target.value); update('scenario', 'accept'); }}><option value="original">Original benchmark</option><option value="research-v1">Evidence-balanced research v1</option></Select></Field>}
-        <Field label="Inference mode" htmlFor="run-mode"><Select id="run-mode" value={form.mode} disabled={form.experiment === 'E1'} onChange={(e) => update('mode', e.target.value)}><option value="fixture">{form.experiment === 'E1' ? 'Deterministic Python' : workflow === 'historical' ? 'Scripted interpretation (offline)' : 'Scripted fixture (offline)'}</option>{form.experiment !== 'E1' && <><option value="ollama">Local Ollama model</option>{workflow === 'controlled' && <option value="openai">Hosted OpenAI model (may incur charges)</option>}</>}</Select></Field>
+        <Field label="Inference mode" htmlFor="run-mode"><Select id="run-mode" value={form.mode} disabled={hostedDemo || form.experiment === 'E1'} onChange={(e) => update('mode', e.target.value)}><option value="fixture">{form.experiment === 'E1' ? 'Deterministic Python' : workflow === 'historical' ? 'Scripted interpretation (offline)' : 'Scripted fixture (offline)'}</option>{form.experiment !== 'E1' && <><option value="ollama">Local Ollama model</option>{workflow === 'controlled' && <option value="openai">Hosted OpenAI model (may incur charges)</option>}</>}</Select></Field>
         {requiresModel && <Field label={form.mode === 'openai' ? 'Compatible GPT model identifier' : 'Installed Ollama model tag'} htmlFor="run-model"><Input id="run-model" value={form.model ?? ''} onChange={(e) => update('model', e.target.value)} autoComplete="off" /></Field>}
         {workflow === 'historical' && <Field label="Evidence policy" htmlFor="run-policy"><Select id="run-policy" value={policy} onChange={(e) => { resetResult(); setPolicy(e.target.value as typeof policy); }}><option value="strict">Strict verified evidence only</option><option value="research">Verified or research-assumed PIT</option></Select></Field>}
       </div>
