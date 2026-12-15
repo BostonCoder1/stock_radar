@@ -8,7 +8,7 @@ EXPERIMENTS := $(EXPERIMENTS)
 .PHONY: setup dev demo experiments verify test lint typecheck build ingest-history ingest-daily data-quality historical-research
 
 help:
-	@printf '%s\n' 'SETUP: help setup doctor' 'APPLICATION: dev backend frontend (Ctrl+C stops)' 'OFFLINE: demo e1 e2 e3 e4 compare (no keys/data)' 'EVALUATION: experiments results (offline; new local outputs)' 'OPTIONAL PAID: e2-openai e3-openai e4-openai (OPENAI_API_KEY and OPENAI_MODEL)' 'HISTORICAL: ingest-history ingest-daily (plan default), data-quality, historical-research' 'TEST: test; MAINTENANCE: clean' 'Setup requires Python 3.12, Node 20+, npm, make and internet. No automatic ingestion/inference.'
+	@printf '%s\n' 'SETUP: help setup doctor' 'APPLICATION: dev backend frontend (Ctrl+C stops)' 'OFFLINE: demo e1 e2 e3 e4 compare (no keys/data)' 'EVALUATION: experiments results (offline; new local outputs)' 'OPTIONAL PAID: e2-openai e3-openai e4-openai (OPENAI_API_KEY and OPENAI_MODEL)' 'HISTORICAL: ingest-history ingest-daily (plan default), data-quality, historical-research' 'OPTIONAL PAPER BOT: bot-demo bot-test bot-status bot-kill (local; no brokerage)' 'TEST: test; MAINTENANCE: clean' 'Setup requires Python 3.12, Node 20+, npm, make and internet. No automatic ingestion/inference.'
 
 setup:
 	PYTHON=$(PYTHON) VENV=$(VENV) sh scripts/setup.sh
@@ -92,3 +92,17 @@ e3-openai e4-openai:
 clean:
 	@echo 'Remove only disposable Python bytecode caches; data, evidence and dependencies are preserved.'
 	$(VENV_PYTHON) -c "from pathlib import Path; import shutil; [shutil.rmtree(p) for root in ('src','tests') for p in Path(root).rglob('__pycache__')]"
+
+# Optional, isolated local paper bot. No automatic live inference or ingestion.
+.PHONY: bot-demo bot-test bot-status bot-kill
+bot-demo:
+	PYTHONPATH=src $(VENV_PYTHON) -m stock_radar.pipelines.autonomous_trading demo
+
+bot-test:
+	PYTHONPATH=src:tests/agents PYTHONDONTWRITEBYTECODE=1 $(VENV_PYTHON) -m pytest -q tests/trading
+
+bot-status:
+	PYTHONPATH=src $(VENV_PYTHON) -m stock_radar.pipelines.autonomous_trading status
+
+bot-kill:
+	PYTHONPATH=src $(VENV_PYTHON) -m stock_radar.pipelines.autonomous_trading kill

@@ -8,7 +8,7 @@ I built Stock Radar to study how agents evaluate conflicting financial evidence 
 
 ## Quick start
 
-Install **Python 3.12**, **Node.js 20+**, **npm**, and **make**, then run these commands from the project root:
+Install **Python 3.12**, **Node.js 20+**, **npm**, and **make**, then run these commands from the extracted project directory containing this README and `Makefile`:
 
 ```sh
 make setup
@@ -17,14 +17,14 @@ make demo
 make dev
 ```
 
-`make setup` creates the backend `.venv`, installs Python dependencies, LangGraph and the OpenAI SDK, installs frontend dependencies with `npm ci`, and checks both environments. It requires internet and preserves existing configuration. It does not download financial data or call a model.
+**One setup command: `make setup`.** It checks prerequisites, creates `.venv`, installs backend dependencies (including LangGraph, FastAPI, the OpenAI SDK, and test tools), installs frontend dependencies from `package-lock.json`, and checks offline imports. It requires internet and preserves existing configuration. No environment activation, API key, private database, ingestion, or model call is needed. Re-running it prepares the same environment. TeX is required only to rebuild the paper.
 
 The default demonstration needs **no API key or private database**. After `make dev`, open:
 
 - Frontend: http://localhost:3000
 - Backend API documentation: http://127.0.0.1:8000/docs
 
-Press **Ctrl+C** to stop the application. Use `make backend` or `make frontend` to start either service separately. On Windows, use WSL.
+`make dev` runs both processes in one terminal; it does not open additional terminal windows. Press **Ctrl+C** there to stop both services. For separate logs, follow the [two-terminal instructions](START_HERE.md#run-the-web-application): `make backend` in Terminal 1 and `make frontend` in Terminal 2. Make commands use `.venv/bin/python`; if it is missing, run `make setup` first. On Windows, use WSL.
 
 ## Research approach
 
@@ -101,6 +101,21 @@ All six final gates passed. The challenge scenario did not trigger a live revisi
 
 Full records: [controlled experiments](docs/final_project/analysis/offline_controlled), [final OpenAI audits](docs/final_project/openai/README.md), and [measured results](docs/final_project/analysis/verified_results.json). The audit trail follows evidence → findings → Risk → proposal → eligible Critic → final gate → frozen decision → evaluation. Recorded provider durations and tokens cover exposed calls, not complete workflow usage.
 
+## Read the evidence and findings
+
+1. Read the [paper](docs/final_project/report/Suman_Gautam_Stock_Radar.pdf) for the research questions, methods, results, and limitations.
+2. Use the [evidence index](docs/final_project/evidence/README.md) to locate controlled comparisons, risk cases, Critic revisions, and the policy study.
+3. Open the [recorded OpenAI guide](docs/final_project/openai/README.md), then follow its links to the six original JSON audits. Its portfolio example traces a real recorded decision through Risk, Critic, and the final gate.
+4. Run `make results` to inspect the derived [measured summary](docs/final_project/analysis/verified_results.json). Use `make experiments` for new offline outputs; archived audits are preserved.
+
+For example, inspect an entire recorded run without calling OpenAI:
+
+```sh
+.venv/bin/python -m json.tool docs/final_project/openai/E3_multi_agent.json
+```
+
+Check `execution.executions[0].decision` for the action, rationale, Risk, and gate. E4 review is under `revision.request.critique`. A filename containing “challenge” does not establish that the Critic changed a proposal. See the evidence index for the complete field map.
+
 ## Optional OpenAI setup
 
 You can inspect every included OpenAI audit without making another paid request. For new inference, configure credentials on the backend. In macOS zsh:
@@ -157,7 +172,7 @@ npm run build
 npm test
 ```
 
-The final full backend run recorded **2,452 passed, zero failed, and 42 skipped**. Retired structural checks are not counted as passed. Frontend TypeScript and production build passed. Extracted-package offline commands ran using installed dependencies. Fresh installation was blocked by package-index DNS access; browser verification was blocked by unavailable Playwright. These checks do not establish a fully verified clean installation or browser session.
+The archived research-submission backend run recorded **2,452 passed, zero failed, and 42 skipped**; retired checks are not counted as passed. The optional bot has separate focused tests (`make bot-test`) and was added after that full run. Frontend TypeScript and unit checks passed. An archived production build passed; the latest restricted-environment build was blocked by existing Google Font downloads. Extracted-package offline commands ran with installed dependencies. Fresh installation was blocked by package-index DNS access, and browser automation was unavailable. These limits do not establish a verified clean installation or responsive browser session.
 
 ## Limitations and troubleshooting
 
@@ -169,3 +184,18 @@ Small samples, scripted interpretation, unequal inputs, incomplete provider acco
 - **Installation fails:** confirm prerequisites and internet access before retrying `make setup`.
 
 [Research paper PDF](docs/final_project/report/Suman_Gautam_Stock_Radar.pdf) · [Editable LaTeX](docs/final_project/report/Suman_Gautam_Stock_Radar.tex) · [References](docs/final_project/report/references.bib) · [Evidence guide](docs/final_project/evidence/README.md) · [Analysis](docs/final_project/analysis/README.md) · [Architecture PDF](docs/final_project/figures/architecture.pdf)
+
+## Optional paper-trading demonstration
+
+The [Autonomous Trading page](http://localhost:3000/autonomous-trading) is a local demonstration of explicit authorization, bounded monitoring, simulated accounting, and a persistent emergency kill switch. It starts disabled. For local development, connect with `agentictrade`, load the public DEMO configuration, review it, and explicitly confirm Start. The generated private token also remains supported.
+
+```sh
+make bot-demo    # Public synthetic E4 example; verifies shutdown and restart
+make bot-test    # Focused offline safety checks
+make bot-status  # Inspect local state without starting execution
+make bot-kill    # Persist shutdown even when the web server is unavailable
+```
+
+The page's loaded DEMO configuration permits two evaluations, five seconds apart. It can BUY once; duplicate protection blocks another fill from the same observation, and the cycle limit pauses the session. The terminal `make bot-demo` runs one cycle, then verifies shutdown and restart. These demonstrate execution controls, not a continuous trading strategy. Existing portfolio experiments separately demonstrate supplied, Risk-approved reduction orders.
+
+**Future capability:** connect the portfolio-aware policy to chronological historical replay so changing evidence can support BUY, HOLD, TRIM, and SELL. The current bot adapter does not autonomously generate TRIM or SELL, has no live market feed or brokerage connection, and is excluded from the paper's E1–E4 result tables. See the [demonstration guide](docs/autonomous_paper_trading.md).

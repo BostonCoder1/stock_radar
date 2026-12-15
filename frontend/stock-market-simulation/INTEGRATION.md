@@ -30,3 +30,7 @@ The frozen recorded-experiment endpoint searches `docs/final_project/evidence`, 
 After setup, run `make dev` from the project root. If the frontend is already running, start only `make backend` in another terminal. The Python backend must remain running. Restart Next.js after changing environment settings. The proxy does not start the backend.
 
 This verification does not update the academic paper, original research evidence, or submission ZIP.
+
+## Optional autonomous paper controls
+
+`/autonomous-trading` uses the same API base and same-origin proxy, with an additional local bearer capability held only in page memory. Initialize disabled state with `make bot-status`, read `.local-only/trading/control.token` locally, then review and authorize configuration in the page. Never use a provider key as this token. Shutdown is confirmed only by a backend `KILLED` response; `make bot-kill` works if HTTP is unavailable. See [the feature guide](../../docs/autonomous_paper_trading.md). Run `npm run test:trading` for request/error/initial-render tests. No real brokerage connection is present.

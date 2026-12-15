@@ -84,6 +84,11 @@ The compact \texttt{decision-research-wire-v2} reply contains action, rationale,
 
 E3 does not execute the E4 Critic. Eligible E4 proposals can be accepted, challenged, or reviewed inconclusively. A supported challenge permits one continuation, subject to the same authorization controls. Final decisions freeze before the application loads outcomes for independent scoring.
 
+\subsection{Reproducible demonstration and application scope}
+The repository provides one setup command, \texttt{make setup}, which creates a project-local Python environment, installs backend and frontend dependencies, and checks offline imports. Python 3.12, Node.js 20 or later, npm, and make are system prerequisites. \texttt{make demo} runs a controlled multi-agent example without a private database or API key; \texttt{make dev} starts FastAPI and Next.js. The README links each measured finding to its original audit and separates paid inference from offline reproduction.
+
+An optional local paper-trading demonstration exercises explicit authorization, bounded evaluation cycles, simulated accounting, and a persistent emergency shutdown. Its public DEMO observations are synthetic. It is separate from the experimental comparisons below and does not establish a continuous investment strategy. The current bot adapter does not autonomously generate portfolio reductions; the recorded TRIM experiment instead selects a supplied, Risk-approved order.
+
 \section{Experiments and Evaluation}
 \subsection{Design and metrics}
 The evaluation separates deterministic Python, scripted replies through the actual harness, and recorded hosted inference. Historical research is a separate context. The audited identifier \texttt{gpt-6-luna} is reported without inferring a model architecture or model card.
@@ -214,9 +219,8 @@ Useful agency requires separating judgment from authorization. Uncertainty can j
 
 Readable explanations can amplify automation bias even when conclusions are wrong. Hallucination, incomplete evidence, and changing conditions require human oversight. Gate compliance is not investment endorsement, and historical assumptions must remain visible.
 
-Future work should compare models repeatedly on identical evidence, instrument complete usage and wall time, expand financial context, and verify historical publication metadata. Larger independent samples are needed for statistical inference. Learned adaptation would require a separate memory policy, objective, and evaluation design.
+Future work should connect portfolio-aware decisions to chronological historical replay, allowing eligible BUY, HOLD, TRIM, and SELL proposals as evidence and owned positions change. This extension would retain as-of selection, deterministic quantities, risk authorization, and emergency shutdown, and would require separate longitudinal evaluation. Further research should compare models repeatedly on identical evidence, measure complete usage and wall time, expand financial context, and verify publication metadata. Larger independent samples are needed for statistical inference. Learned adaptation would require a separate memory policy, objective, and evaluation design.
 
 \noindent\textbf{Assistance disclosure.} AI-assisted tools supported development, evidence analysis, and manuscript preparation. The author is responsible for the evidence and conclusions.
-\clearpage
 \bibliographystyle{IEEEtran}\bibliography{references}
 \end{document}

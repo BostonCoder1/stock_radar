@@ -21,7 +21,28 @@ printf '\n[2/3] Installing frontend dependencies from package-lock.json...\n'
 mkdir -p data .local-only/experiments
 printf '\n[3/3] Checking backend and offline execution imports...\n'
 PYTHONPATH=src:tests/agents "$venv_dir/bin/python" -c 'import stock_radar.api.main,langgraph,openai,stock_radar_scenario; print("Backend and offline scenario imports passed")'
-printf 'Setup complete. Next: make help; make demo; make dev\nBackend and frontend environments are ready.
-Frontend: http://localhost:3000 (after make dev)
-Backend: http://127.0.0.1:8000 (after make dev)
-No credentials or historical database are required for fixture execution.\n'
+cat <<'NEXT'
+
+Setup complete: backend .venv and frontend node_modules are prepared.
+No environment activation is required; make uses the project environment.
+
+Run:
+  make demo         Offline E3 example; no key or private database required
+  make dev          Start backend and frontend together (Ctrl+C stops both)
+  make backend      Backend only, for a separate terminal
+  make frontend     Frontend only, for a separate terminal
+  make help         Complete command list
+  make results      Included measured research findings
+
+After make dev:
+  Frontend: http://localhost:3000
+  API docs: http://127.0.0.1:8000/docs
+
+Read:
+  README.md
+  docs/final_project/evidence/README.md
+  docs/final_project/openai/README.md
+  docs/final_project/report/Suman_Gautam_Stock_Radar.pdf
+
+Setup did not ingest financial data or execute model inference.
+NEXT

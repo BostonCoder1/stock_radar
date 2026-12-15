@@ -49,8 +49,8 @@ app = FastAPI(title="Stock Radar API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -895,3 +895,8 @@ def execute_historical_research(
         ) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+# Optional, isolated paper trading. No existing research or experiment route changes.
+from stock_radar.trading.api import create_router as _trading_router
+
+app.include_router(_trading_router())
